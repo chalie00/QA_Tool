@@ -15,7 +15,7 @@ QT_END_NAMESPACE
 
 class CommandService;
 class StreamService;
-class QVideoWidget;
+class VideoWidget;
 class QPushButton;
 class QEvent;
 
@@ -37,7 +37,7 @@ private:
     QMap<QString, ModelConfig> m_models;
 
     StreamService *m_streamService = nullptr;
-    QVideoWidget *m_videoWidget = nullptr;
+    VideoWidget *m_videoWidget = nullptr;
     CommandService* m_cmdService = nullptr;
     QPushButton* m_activeLensButton = nullptr;
 

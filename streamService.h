@@ -1,20 +1,20 @@
 #ifndef STREAMSERVICE_H
 #define STREAMSERVICE_H
 
-#endif // STREAMSERVICE_H
+#pragma once
 
+#include "videoWidget.h"
+
+#include <QList>
 #include <QObject>
+#include <QPointer>
 #include <QString>
+#include <QTimer>
 #include <QUrl>
 
-#include <QFileDialog>
-#include <QImage>
-#include <QMessageBox>
-#include <QVideoFrame>
-#include <QVideoSink>
+class FfmpegDecoder;
+class VideoWidget;
 
-class QMediaPlayer;
-class QVideoWidget;
 
 class StreamService : public QObject
 {
@@ -22,8 +22,9 @@ class StreamService : public QObject
 
 public:
     explicit StreamService(QObject *parent = nullptr);
+    ~StreamService() override;
 
-    void setVideoOut(QVideoWidget *videoWiget);
+    void setVideoOut(VideoWidget *videoWidget);
 
     void play(const QUrl &url);
     void stop();
@@ -32,5 +33,12 @@ signals:
     void errorOccurred(const QString &message);
 
 private:
-    QMediaPlayer *m_player = nullptr;
+    QPointer<VideoWidget> m_videoWidget;
+    QPointer<FfmpegDecoder> m_decoder;
+
+    QList<FfmpegDecoder*> m_decoders;
+    QTimer m_displayTimer;
+
 };
+
+#endif // STREAMSERVICE_H

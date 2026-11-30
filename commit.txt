@@ -1,0 +1,7 @@
+2026.11.30
+1. Added FFmpeg library integration
+2. Added TCP/Serial communication support
+3. Added JSON support
+4. Added installation folder permission check
+
+

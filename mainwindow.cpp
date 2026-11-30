@@ -4,14 +4,14 @@
 #include "commandService.h"
 #include "streamService.h"
 
+#include "videoWidget.h"
+
 #include <QDebug>
 #include <QLayout>
 #include <QLineEdit>
-#include <QMediaPlayer>
 
 #include <QUrl>
 #include <QVBoxLayout>
-#include <QVideoWidget>
 #include <QMessageBox>
 #include <QFileInfo>
 #include <QSignalBlocker>
@@ -36,7 +36,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     auto* videoLayout = new QVBoxLayout(ui->frameVideo);
     videoLayout->setContentsMargins(0, 0, 0, 0);
 
-    m_videoWidget = new QVideoWidget(ui->frameVideo);
+    m_videoWidget = new VideoWidget(ui->frameVideo);
     videoLayout->addWidget(m_videoWidget);
 
     m_streamService = new StreamService(this);
@@ -55,6 +55,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 }
 
 MainWindow::~MainWindow() {
+    delete m_streamService;
+    m_streamService = nullptr;
+
     delete ui;
 }
 

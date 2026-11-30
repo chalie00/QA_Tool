@@ -274,35 +274,63 @@ QTabBar::tab:selected {
           <height>260</height>
          </rect>
         </property>
+        <property name="toolTip">
+         <string/>
+        </property>
         <property name="title">
          <string>Zoom / Focus</string>
-        </property>
-        <property name="toolTip">
-         <string>Connect CMD first. Hold a button to move; release to stop.</string>
         </property>
         <layout class="QGridLayout" name="lensControlLayout">
          <item row="0" column="0">
           <widget class="QPushButton" name="buttonZoomIn">
-           <property name="minimumSize"><size><width>0</width><height>65</height></size></property>
-           <property name="text"><string>Zoom In</string></property>
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>65</height>
+            </size>
+           </property>
+           <property name="text">
+            <string>Zoom In</string>
+           </property>
           </widget>
          </item>
          <item row="0" column="1">
           <widget class="QPushButton" name="buttonZoomOut">
-           <property name="minimumSize"><size><width>0</width><height>65</height></size></property>
-           <property name="text"><string>Zoom Out</string></property>
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>65</height>
+            </size>
+           </property>
+           <property name="text">
+            <string>Zoom Out</string>
+           </property>
           </widget>
          </item>
          <item row="1" column="0">
           <widget class="QPushButton" name="buttonFocusFar">
-           <property name="minimumSize"><size><width>0</width><height>65</height></size></property>
-           <property name="text"><string>Focus Far</string></property>
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>65</height>
+            </size>
+           </property>
+           <property name="text">
+            <string>Focus Far</string>
+           </property>
           </widget>
          </item>
          <item row="1" column="1">
           <widget class="QPushButton" name="buttonFocusNear">
-           <property name="minimumSize"><size><width>0</width><height>65</height></size></property>
-           <property name="text"><string>Focus Near</string></property>
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>65</height>
+            </size>
+           </property>
+           <property name="text">
+            <string>Focus Near</string>
+           </property>
           </widget>
          </item>
         </layout>
@@ -311,7 +339,7 @@ QTabBar::tab:selected {
         <property name="geometry">
          <rect>
           <x>0</x>
-          <y>710</y>
+          <y>720</y>
           <width>451</width>
           <height>271</height>
          </rect>
@@ -322,7 +350,7 @@ QTabBar::tab:selected {
         <widget class="QPushButton" name="buttonConnect">
          <property name="geometry">
           <rect>
-           <x>360</x>
+           <x>320</x>
            <y>230</y>
            <width>75</width>
            <height>31</height>
@@ -330,7 +358,7 @@ QTabBar::tab:selected {
          </property>
          <property name="minimumSize">
           <size>
-           <width>70</width>
+           <width>100</width>
            <height>0</height>
           </size>
          </property>

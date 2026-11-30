@@ -86,9 +86,11 @@ CMakeLists.txt.user*
 # Local CMake build directories
 /cmake-build*/
 
-# Rider 개인 설정
+# Clion 개인 설정
 /.idea/
 
 # 임시 파일
 /tmtp/
 
+# FFMPEG
+/Lib/FFmpeg/
