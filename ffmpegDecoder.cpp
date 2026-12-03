@@ -75,7 +75,7 @@ void FfmpegDecoder::run() {
         av_dict_set(&options, "rtsp_transport", "tcp", 0);
         av_dict_set(&options, "allowed_media_types", "video", 0);
         av_dict_set(&options, "fflags", "nobuffer", 0);
-        av_dict_set(&options, "stimeout", "3000000", 0);
+        av_dict_set(&options, "timeout", "3000000", 0);
 
         const QByteArray addr = m_url.toEncoded(QUrl::FullyEncoded);
         setDeadline(5000);
@@ -136,17 +136,93 @@ void FfmpegDecoder::run() {
                     return AVERROR(ENOMEM);
                 }
 
-                convert =
-                    sws_getCachedContext(convert, frame->width, frame->height, static_cast<AVPixelFormat>(frame->format),
-                                         frame->width, frame->height, AV_PIX_FMT_RGB24, SWS_BICUBIC, nullptr, nullptr, nullptr);
+                // 입력 픽셀 형식과 밝기 범위 확인
+                AVPixelFormat srcFormat = static_cast<AVPixelFormat>(frame->format);
+
+                bool legacyFullRange = false;
+
+                switch (srcFormat) {
+                    case AV_PIX_FMT_YUVJ420P:
+                        srcFormat = AV_PIX_FMT_YUV420P;
+                        legacyFullRange = true;
+                        break;
+                    case AV_PIX_FMT_YUVJ422P:
+                        srcFormat = AV_PIX_FMT_YUV422P;
+                        legacyFullRange = true;
+                        break;
+                    case AV_PIX_FMT_YUVJ444P:
+                        srcFormat = AV_PIX_FMT_YUV444P;
+                        legacyFullRange = true;
+                        break;
+                    case AV_PIX_FMT_YUVJ440P:
+                        srcFormat = AV_PIX_FMT_YUV440P;
+                        legacyFullRange = true;
+                        break;
+                    case AV_PIX_FMT_YUVJ411P:
+                        srcFormat = AV_PIX_FMT_YUV411P;
+                        legacyFullRange = true;
+                        break;
+                    default:
+                        break;
+                }
+
+                AVColorRange range = frame->color_range;
+
+                if (range == AVCOL_RANGE_UNSPECIFIED)
+                    range = codec->color_range;
+
+                const int srcFullRange = range == AVCOL_RANGE_JPEG ? 1 : range == AVCOL_RANGE_MPEG ? 0 : legacyFullRange ? 1 : 0;
+
+                // 색상 변환 행렬 선택
+                AVColorSpace colorspace = frame->colorspace;
+
+                if (colorspace == AVCOL_SPC_UNSPECIFIED)
+                    colorspace = codec->colorspace;
+
+                int matrix = SWS_CS_DEFAULT;
+
+                switch (colorspace) {
+                    case AVCOL_SPC_BT709:
+                        matrix = SWS_CS_ITU709;
+                        break;
+                    case AVCOL_SPC_BT470BG:
+                    case AVCOL_SPC_SMPTE170M:
+                        matrix = SWS_CS_ITU601;
+                        break;
+                    case AVCOL_SPC_SMPTE240M:
+                        matrix = SWS_CS_SMPTE240M;
+                        break;
+                    case AVCOL_SPC_BT2020_NCL:
+                        matrix = SWS_CS_BT2020;
+                        break;
+                    default:
+                        break;
+                }
+                // 입력, 출력 영상 크기 및 필셀 형식을 설정한 객체
+                // 변환 컨텍스트 생성 또는 재사용
+                convert = sws_getCachedContext(convert, frame->width, frame->height, srcFormat, frame->width, frame->height,
+                                               AV_PIX_FMT_RGB24, SWS_BICUBIC, nullptr, nullptr, nullptr);
+
                 if (!convert) {
                     av_frame_unref(frame);
                     return AVERROR(ENOMEM);
                 }
 
+                // YUV 입력 범위와 RGB 출력 범위 지정
+                const int* coefficients = sws_getCoefficients(matrix);
+
+                const int colorResult =
+                    sws_setColorspaceDetails(convert, coefficients, srcFullRange, coefficients, 1, 0, 1 << 16, 1 << 16);
+
+                if (colorResult < 0) {
+                    av_frame_unref(frame);
+                    return colorResult;
+                }
+
                 uint8_t* dest[4] = {img.bits(), nullptr, nullptr, nullptr};
                 // 한해의 바이트 간격
                 int destStride[4] = {static_cast<int>(img.bytesPerLine()), 0, 0, 0};
+                // 실제 각 row에 pixel Data를 채움
                 const int row = sws_scale(convert, frame->data, frame->linesize, 0, frame->height, dest, destStride);
 
                 av_frame_unref(frame);
@@ -168,14 +244,15 @@ void FfmpegDecoder::run() {
                 QThread::msleep(2);
                 continue;
             }
-            if (result < 0) return ffmpegErr("Read RTSP packet", result);
+            if (result < 0)
+                return ffmpegErr("Read RTSP packet", result);
             if (packet->stream_index != videoStream) {
                 av_packet_unref(packet);
                 continue;
             }
 
             result = avcodec_send_packet(codec, packet);
-            //디코더 출력이 남아 있다면 먼저 꺼낸 후 재입력
+            // 디코더 출력이 남아 있다면 먼저 꺼낸 후 재입력
             while (result == AVERROR(EAGAIN) && !m_stopRequest.load()) {
                 const int revResult = revFramse();
                 if (revResult < 0) {
@@ -184,9 +261,11 @@ void FfmpegDecoder::run() {
                 result = avcodec_send_packet(codec, packet);
             }
             av_packet_unref(packet);
-            if (result < 0) return ffmpegErr("Send packet to decoder", result);
+            if (result < 0)
+                return ffmpegErr("Send packet to decoder", result);
             result = revFramse();
-            if (result < 0) return ffmpegErr("Decode or convert frame", result);
+            if (result < 0)
+                return ffmpegErr("Decode or convert frame", result);
         }
         return {};
     }();

@@ -1,0 +1,18 @@
+<RCC>
+  <qresource prefix="/icons">
+    <file>TBT_LOGO.ico</file>
+    <file>up.svg</file>
+    <file>down.svg</file>
+    <file>left.svg</file>
+    <file>right.svg</file>
+    <file>home.svg</file>
+    <file>zoom-in.svg</file>
+    <file>zoom-out.svg</file>
+    <file>focus-near.svg</file>
+    <file>focus-far.svg</file>
+    <file>auto-focus.svg</file>
+  </qresource>
+  <qresource prefix="/styles">
+    <file>control.qss</file>
+  </qresource>
+</RCC>

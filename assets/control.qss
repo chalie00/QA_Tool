@@ -1,0 +1,84 @@
+
+    /* 두 영역의 배경과 테두리 */
+    QFrame#ptzControlArea,
+    QFrame#otherFunctionsArea {
+        background-color: #F8FAFC;
+        border: 1px solid #C7CFD9;
+        border-radius: 4px;
+    }
+
+/* 그룹 제목의 글꼴 */
+QGroupBox {
+    font-weight: bold;
+    font-size: 12pt;
+}
+
+QGroupBox::title {
+    color: #254F77;
+}
+
+QGroupBox QWidget {
+    font-weight: normal;
+    font-size: 10pt;
+}
+
+/* 내부 컨트롤은 기존 일반 글꼴 유지 */
+QGroupBox#lensControlGroup QWidget {
+    font-weight: normal;
+    font-size: 10pt;
+}
+
+    /* 버튼 */
+    QPushButton {
+        background-color: #FFFFFF;
+        border: 1px solid #B8C2CF;
+        border-radius: 5px;
+        padding: 0px;
+    }
+
+    QPushButton:hover {
+        background-color: #E8F0F8;
+        border-color: #6B91B5;
+    }
+
+    QPushButton:pressed {
+        background-color: #D5E4F2;
+        border-color: #356A9A;
+    }
+
+    QPushButton:focus {
+        border-color: #356A9A;
+    }
+
+    QPushButton:disabled {
+        background-color: #E9EDF2;
+        border-color: #CDD5DF;
+    }
+
+    /* Camera Info Data 표 */
+    QTreeWidget#cameraInfoTree {
+        background-color: #FAFBFD;
+        alternate-background-color: #EEF2F6;
+        color: #293544;
+        border: 1px solid #C7CFD9;
+    }
+
+    QTreeWidget#cameraInfoTree QHeaderView::section {
+        background-color: #E4E9F0;
+        color: #46576B;
+        padding: 4px;
+        border: none;
+    }
+
+    QTreeWidget#cameraInfoTree::item {
+        padding: 3px;
+    }
+
+    /* 로그 창 */
+    QPlainTextEdit#logTextEdit {
+        background-color: #FAFBFD;
+        color: #293544;
+        border: 1px solid #C7CFD9;
+        border-radius: 4px;
+        padding: 5px;
+    }

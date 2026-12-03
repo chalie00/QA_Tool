@@ -27,35 +27,31 @@
   </property>
   <property name="styleSheet">
    <string notr="true">/* 기본 글꼴과 글자색 */
+/* 기본 글꼴 */
 QWidget {
     font-family: &quot;맑은 고딕&quot;;
     font-size: 10pt;
-    color: #D0D0D0;
+    color: #293544;
 }
 
-/* 주요 배경 */
+/* 전체 배경 */
 QMainWindow,
 QWidget#centralwidget,
 QWidget#leftPanel,
 QWidget#rightPanel {
-    background-color: #000000;
+    background-color: #EEF1F5;
 }
 
-/* 영상 영역 */
-QFrame#frameVideo {
-    background-color: #000000;
-    border: 1px solid #16506A;
-}
-
-/* 일반 텍스트 */
+/* 제목과 일반 텍스트 */
 QLabel {
     background-color: transparent;
 }
 
-/* 그룹 영역 */
+/* 그룹 */
 QGroupBox {
-    background-color: #000000;
-    border: 1px solid #16506A;
+    background-color: #F8FAFC;
+    border: 1px solid #C7CFD9;
+    border-radius: 5px;
     margin-top: 18px;
     padding: 8px;
 }
@@ -64,179 +60,163 @@ QGroupBox::title {
     subcontrol-origin: margin;
     subcontrol-position: top left;
     left: 8px;
-    padding: 0px 4px;
-    color: #D0D0D0;
+    padding: 0px 5px;
+    color: #46576B;
 }
 
 /* 버튼 */
 QPushButton,
 QToolButton {
-    background-color: #272C30;
-    color: #D0D0D0;
-    border: 1px solid #454B50;
-    border-radius: 2px;
-    padding: 6px 10px;
+    background-color: #FFFFFF;
+    color: #293544;
+    border: 1px solid #B8C2CF;
+    border-radius: 4px;
+    padding: 5px 10px;
 }
 
 QPushButton:hover,
 QToolButton:hover {
-    background-color: #35434B;
-    border-color: #00B7E8;
+    background-color: #E8F0F8;
+    border-color: #6B91B5;
 }
 
 QPushButton:pressed,
 QToolButton:pressed {
-    background-color: #005875;
+    background-color: #D5E4F2;
+    border-color: #356A9A;
 }
 
 QPushButton:checked,
 QToolButton:checked {
-    background-color: #007BA5;
+    background-color: #356A9A;
     color: #FFFFFF;
-    border-color: #00B7E8;
+    border-color: #356A9A;
+}
+
+QPushButton:focus,
+QToolButton:focus {
+    border-color: #356A9A;
 }
 
 QPushButton:disabled,
 QToolButton:disabled {
-    background-color: #202326;
-    color: #656565;
-    border-color: #333333;
+    background-color: #E9EDF2;
+    color: #8793A1;
+    border-color: #CDD5DF;
 }
 
-/* 입력창과 콤보박스 */
+/* 입력창 */
 QLineEdit,
 QComboBox {
-    background-color: #2D2D2D;
-    color: #FFFFFF;
-    border: 1px solid #454B50;
-    border-radius: 0px;
-    padding: 4px;
-    selection-background-color: #007BA5;
+    background-color: #FFFFFF;
+    color: #293544;
+    border: 1px solid #B8C2CF;
+    border-radius: 3px;
+    padding: 3px 5px;
+    selection-background-color: #356A9A;
     selection-color: #FFFFFF;
 }
 
 QLineEdit:focus,
 QComboBox:focus {
-    border-color: #00B7E8;
+    border-color: #356A9A;
+    background-color: #F7FAFE;
 }
 
-/* 콤보박스 펼친 목록 */
+QLineEdit:disabled,
+QComboBox:disabled {
+    background-color: #E9EDF2;
+    color: #8793A1;
+    border-color: #CDD5DF;
+}
+
+/* 콤보박스 목록 */
 QComboBox QAbstractItemView {
-    background-color: #272C30;
-    color: #D0D0D0;
-    border: 1px solid #16506A;
-    selection-background-color: #007BA5;
+    background-color: #FFFFFF;
+    color: #293544;
+    border: 1px solid #B8C2CF;
+    selection-background-color: #356A9A;
     selection-color: #FFFFFF;
 }
 
-/* 로그 창 */
+/* 로그 */
 QPlainTextEdit,
 QTextEdit {
-    background-color: #101010;
-    color: #D0D0D0;
-    border: 1px solid #16506A;
+    background-color: #FAFBFD;
+    color: #293544;
+    border: 1px solid #C7CFD9;
+    border-radius: 3px;
+    selection-background-color: #356A9A;
+    selection-color: #FFFFFF;
+}
+
+/* 영상 */
+QFrame#frameVideo {
+    background-color: #000000;
+    border: 1px solid #B8C2CF;
 }
 
 /* 탭 */
 QTabWidget::pane {
-    border: 1px solid #16506A;
-    background-color: #000000;
+    background-color: #F8FAFC;
+    border: 1px solid #C7CFD9;
 }
 
 QTabBar::tab {
-    background-color: #272C30;
-    color: #D0D0D0;
-    border: 1px solid #454B50;
-    padding: 6px 18px;
+    background-color: #E4E9F0;
+    color: #46576B;
+    border: 1px solid #C7CFD9;
+    padding: 6px 16px;
 }
 
 QTabBar::tab:selected {
-    background-color: #007BA5;
-    color: #FFFFFF;
-    border-color: #00B7E8;
-}</string>
+    background-color: #F8FAFC;
+    color: #254F77;
+    border-bottom: 2px solid #356A9A;
+}
+</string>
   </property>
   <widget class="QWidget" name="centralwidget">
-   <widget class="QWidget" name="layoutWidget">
-    <property name="geometry">
-     <rect>
-      <x>20</x>
-      <y>10</y>
-      <width>2578</width>
-      <height>1082</height>
-     </rect>
-    </property>
-    <layout class="QHBoxLayout" name="horizontalLayout">
-     <item>
-      <widget class="QWidget" name="leftPanel" native="true">
-       <property name="minimumSize">
-        <size>
-         <width>1310</width>
-         <height>1080</height>
-        </size>
-       </property>
-       <property name="maximumSize">
-        <size>
-         <width>1290</width>
-         <height>16777215</height>
-        </size>
-       </property>
-       <widget class="QWidget" name="layoutWidget2">
-        <property name="geometry">
-         <rect>
-          <x>11</x>
-          <y>11</y>
-          <width>1300</width>
-          <height>1001</height>
-         </rect>
-        </property>
-        <layout class="QVBoxLayout" name="verticalLayout">
-         <property name="leftMargin">
-          <number>10</number>
+   <layout class="QHBoxLayout" name="horizontalLayout" stretch="1,0">
+    <item>
+     <widget class="QWidget" name="leftPanel" native="true">
+      <layout class="QVBoxLayout" name="verticalLayout" stretch="1,0">
+       <item>
+        <widget class="QFrame" name="frameVideo">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
          </property>
-         <property name="topMargin">
-          <number>10</number>
+         <property name="minimumSize">
+          <size>
+           <width>160</width>
+           <height>90</height>
+          </size>
          </property>
-         <property name="rightMargin">
-          <number>10</number>
+         <property name="frameShape">
+          <enum>QFrame::Shape::StyledPanel</enum>
          </property>
-         <property name="bottomMargin">
-          <number>10</number>
+         <property name="frameShadow">
+          <enum>QFrame::Shadow::Raised</enum>
          </property>
-         <item>
-          <widget class="QFrame" name="frameVideo">
-           <property name="minimumSize">
-            <size>
-             <width>1280</width>
-             <height>720</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>1280</width>
-             <height>720</height>
-            </size>
-           </property>
-           <property name="frameShape">
-            <enum>QFrame::Shape::StyledPanel</enum>
-           </property>
-           <property name="frameShadow">
-            <enum>QFrame::Shadow::Raised</enum>
-           </property>
-          </widget>
-         </item>
+        </widget>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="horizontalLayout_8">
          <item>
           <widget class="QPlainTextEdit" name="logTextEdit">
            <property name="minimumSize">
             <size>
-             <width>1280</width>
+             <width>200</width>
              <height>150</height>
             </size>
            </property>
            <property name="maximumSize">
             <size>
-             <width>1280</width>
-             <height>250</height>
+             <width>640</width>
+             <height>16777215</height>
             </size>
            </property>
            <property name="readOnly">
@@ -244,357 +224,250 @@ QTabBar::tab:selected {
            </property>
           </widget>
          </item>
-        </layout>
-       </widget>
-      </widget>
-     </item>
-     <item>
-      <widget class="QWidget" name="rightPanel" native="true">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="minimumSize">
-        <size>
-         <width>200</width>
-         <height>0</height>
-        </size>
-       </property>
-       <widget class="QGroupBox" name="lensControlGroup">
-        <property name="enabled">
-         <bool>false</bool>
-        </property>
-        <property name="geometry">
-         <rect>
-          <x>0</x>
-          <y>430</y>
-          <width>451</width>
-          <height>260</height>
-         </rect>
-        </property>
-        <property name="toolTip">
-         <string/>
-        </property>
-        <property name="title">
-         <string>Zoom / Focus</string>
-        </property>
-        <layout class="QGridLayout" name="lensControlLayout">
-         <item row="0" column="0">
-          <widget class="QPushButton" name="buttonZoomIn">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>65</height>
-            </size>
+         <item>
+          <widget class="QGroupBox" name="lensControlGroup">
+           <property name="enabled">
+            <bool>false</bool>
            </property>
-           <property name="text">
-            <string>Zoom In</string>
+           <property name="toolTip">
+            <string/>
            </property>
-          </widget>
-         </item>
-         <item row="0" column="1">
-          <widget class="QPushButton" name="buttonZoomOut">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>65</height>
-            </size>
-           </property>
-           <property name="text">
-            <string>Zoom Out</string>
-           </property>
-          </widget>
-         </item>
-         <item row="1" column="0">
-          <widget class="QPushButton" name="buttonFocusFar">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>65</height>
-            </size>
-           </property>
-           <property name="text">
-            <string>Focus Far</string>
-           </property>
-          </widget>
-         </item>
-         <item row="1" column="1">
-          <widget class="QPushButton" name="buttonFocusNear">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>65</height>
-            </size>
-           </property>
-           <property name="text">
-            <string>Focus Near</string>
+           <property name="title">
+            <string>Zoom / Focus</string>
            </property>
           </widget>
          </item>
         </layout>
-       </widget>
-       <widget class="QGroupBox" name="settingsGroup">
-        <property name="geometry">
-         <rect>
-          <x>0</x>
-          <y>720</y>
-          <width>451</width>
-          <height>271</height>
-         </rect>
-        </property>
-        <property name="title">
-         <string>Camera/Model</string>
-        </property>
-        <widget class="QPushButton" name="buttonConnect">
-         <property name="geometry">
-          <rect>
-           <x>320</x>
-           <y>230</y>
-           <width>75</width>
-           <height>31</height>
-          </rect>
-         </property>
+       </item>
+      </layout>
+     </widget>
+    </item>
+    <item>
+     <widget class="QWidget" name="rightPanel" native="true">
+      <property name="sizePolicy">
+       <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
+        <horstretch>0</horstretch>
+        <verstretch>0</verstretch>
+       </sizepolicy>
+      </property>
+      <property name="minimumSize">
+       <size>
+        <width>451</width>
+        <height>0</height>
+       </size>
+      </property>
+      <layout class="QVBoxLayout" name="rightPanelLayout">
+       <item>
+        <widget class="QGroupBox" name="settingsGroup">
          <property name="minimumSize">
           <size>
-           <width>100</width>
-           <height>0</height>
+           <width>451</width>
+           <height>190</height>
           </size>
          </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>190</height>
+          </size>
+         </property>
+         <property name="title">
+          <string>Camera/Model</string>
+         </property>
+         <layout class="QGridLayout" name="cameraSettingsLayout">
+          <item row="0" column="0">
+           <widget class="QLabel" name="lbl_Model">
+            <property name="text">
+             <string>Model</string>
+            </property>
+           </widget>
+          </item>
+          <item row="0" column="1">
+           <widget class="QComboBox" name="combo_Model"/>
+          </item>
+          <item row="0" column="2">
+           <widget class="QLabel" name="lbl_rtsp_port">
+            <property name="text">
+             <string>CMD Port</string>
+            </property>
+           </widget>
+          </item>
+          <item row="0" column="3">
+           <widget class="QLineEdit" name="edit_port"/>
+          </item>
+          <item row="1" column="0">
+           <widget class="QLabel" name="lbl_IP">
+            <property name="text">
+             <string>IP</string>
+            </property>
+           </widget>
+          </item>
+          <item row="1" column="1">
+           <widget class="QLineEdit" name="edit_IP"/>
+          </item>
+          <item row="1" column="2">
+           <widget class="QLabel" name="lbl_ctrl_port">
+            <property name="text">
+             <string>COM Port</string>
+            </property>
+           </widget>
+          </item>
+          <item row="1" column="3">
+           <widget class="QLineEdit" name="edit_ctl_port"/>
+          </item>
+          <item row="2" column="0">
+           <widget class="QLabel" name="lbl_ID">
+            <property name="text">
+             <string>ID</string>
+            </property>
+           </widget>
+          </item>
+          <item row="2" column="1">
+           <widget class="QLineEdit" name="edit_ID"/>
+          </item>
+          <item row="2" column="2">
+           <widget class="QLabel" name="lbl_PW">
+            <property name="text">
+             <string>PW</string>
+            </property>
+           </widget>
+          </item>
+          <item row="2" column="3">
+           <widget class="QLineEdit" name="edit_PW">
+            <property name="echoMode">
+             <enum>QLineEdit::EchoMode::Password</enum>
+            </property>
+           </widget>
+          </item>
+          <item row="3" column="3">
+           <widget class="QPushButton" name="buttonConnect">
+            <property name="minimumSize">
+             <size>
+              <width>100</width>
+              <height>30</height>
+             </size>
+            </property>
+            <property name="text">
+             <string>Connect</string>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <spacer name="settingsMiddleSpacer">
+         <property name="orientation">
+          <enum>Qt::Orientation::Vertical</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>20</width>
+           <height>40</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+       <item>
+        <widget class="QGroupBox" name="cameraInfoGroup">
+         <property name="minimumSize">
+          <size>
+           <width>451</width>
+           <height>400</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>400</height>
+          </size>
+         </property>
+         <property name="title">
+          <string>Camera Data</string>
+         </property>
+         <layout class="QVBoxLayout" name="cameraInfoLayout">
+          <item>
+           <widget class="QTreeWidget" name="cameraInfoTree">
+            <property name="editTriggers">
+             <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+            </property>
+            <property name="alternatingRowColors">
+             <bool>true</bool>
+            </property>
+            <property name="selectionMode">
+             <enum>QAbstractItemView::SelectionMode::NoSelection</enum>
+            </property>
+            <property name="rootIsDecorated">
+             <bool>false</bool>
+            </property>
+            <property name="itemsExpandable">
+             <bool>false</bool>
+            </property>
+            <column>
+             <property name="text">
+              <string>Item</string>
+             </property>
+            </column>
+            <column>
+             <property name="text">
+              <string>Value</string>
+             </property>
+            </column>
+           </widget>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="cameraInfoFooterLayout">
+            <item>
+             <widget class="QLabel" name="cameraInfoStateLabel">
+              <property name="text">
+               <string>Not connected</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="buttonRefreshCameraInfo">
+              <property name="enabled">
+               <bool>false</bool>
+              </property>
+              <property name="text">
+               <string>Refresh</string>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="buttonToggleCameraInfo">
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>30</height>
+          </size>
+         </property>
+         <property name="toolTip">
+          <string>Collapse or expand Camera Data</string>
+         </property>
+         <property name="accessibleName">
+          <string>Toggle Camera Data</string>
+         </property>
          <property name="text">
-          <string>Connect</string>
+          <string>Hide Camera Data ▼</string>
+         </property>
+         <property name="checkable">
+          <bool>true</bool>
+         </property>
+         <property name="checked">
+          <bool>true</bool>
          </property>
         </widget>
-        <widget class="QWidget" name="layoutWidget">
-         <property name="geometry">
-          <rect>
-           <x>20</x>
-           <y>30</y>
-           <width>181</width>
-           <height>234</height>
-          </rect>
-         </property>
-         <layout class="QVBoxLayout" name="verticalLayout_2">
-          <property name="leftMargin">
-           <number>10</number>
-          </property>
-          <property name="topMargin">
-           <number>10</number>
-          </property>
-          <property name="rightMargin">
-           <number>10</number>
-          </property>
-          <property name="bottomMargin">
-           <number>10</number>
-          </property>
-          <item>
-           <layout class="QHBoxLayout" name="horizontalLayout_7">
-            <property name="leftMargin">
-             <number>10</number>
-            </property>
-            <property name="topMargin">
-             <number>10</number>
-            </property>
-            <property name="rightMargin">
-             <number>10</number>
-            </property>
-            <property name="bottomMargin">
-             <number>10</number>
-            </property>
-            <item>
-             <widget class="QLabel" name="lbl_Model">
-              <property name="text">
-               <string>Model</string>
-              </property>
-              <property name="alignment">
-               <set>Qt::AlignmentFlag::AlignCenter</set>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QComboBox" name="combo_Model">
-              <item>
-               <property name="text">
-                <string>ModelA</string>
-               </property>
-              </item>
-              <item>
-               <property name="text">
-                <string>ModeB</string>
-               </property>
-              </item>
-              <item>
-               <property name="text">
-                <string>ModeC</string>
-               </property>
-              </item>
-             </widget>
-            </item>
-           </layout>
-          </item>
-          <item>
-           <layout class="QHBoxLayout" name="horizontalLayout_4">
-            <property name="leftMargin">
-             <number>10</number>
-            </property>
-            <property name="topMargin">
-             <number>10</number>
-            </property>
-            <property name="rightMargin">
-             <number>10</number>
-            </property>
-            <property name="bottomMargin">
-             <number>10</number>
-            </property>
-            <item>
-             <widget class="QLabel" name="lbl_IP">
-              <property name="text">
-               <string>IP</string>
-              </property>
-              <property name="alignment">
-               <set>Qt::AlignmentFlag::AlignCenter</set>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QLineEdit" name="edit_IP"/>
-            </item>
-           </layout>
-          </item>
-          <item>
-           <layout class="QHBoxLayout" name="horizontalLayout_5">
-            <property name="leftMargin">
-             <number>10</number>
-            </property>
-            <property name="topMargin">
-             <number>10</number>
-            </property>
-            <property name="rightMargin">
-             <number>10</number>
-            </property>
-            <property name="bottomMargin">
-             <number>10</number>
-            </property>
-            <item>
-             <widget class="QLabel" name="lbl_ID">
-              <property name="text">
-               <string>ID</string>
-              </property>
-              <property name="alignment">
-               <set>Qt::AlignmentFlag::AlignCenter</set>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QLineEdit" name="edit_ID"/>
-            </item>
-           </layout>
-          </item>
-          <item>
-           <layout class="QHBoxLayout" name="horizontalLayout_6">
-            <property name="leftMargin">
-             <number>10</number>
-            </property>
-            <property name="topMargin">
-             <number>10</number>
-            </property>
-            <property name="rightMargin">
-             <number>10</number>
-            </property>
-            <property name="bottomMargin">
-             <number>10</number>
-            </property>
-            <item>
-             <widget class="QLabel" name="lbl_PW">
-              <property name="text">
-               <string>PW</string>
-              </property>
-              <property name="alignment">
-               <set>Qt::AlignmentFlag::AlignCenter</set>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QLineEdit" name="edit_PW">
-              <property name="echoMode">
-               <enum>QLineEdit::EchoMode::Password</enum>
-              </property>
-             </widget>
-            </item>
-           </layout>
-          </item>
-         </layout>
-        </widget>
-        <widget class="QWidget" name="layoutWidget">
-         <property name="geometry">
-          <rect>
-           <x>231</x>
-           <y>31</y>
-           <width>202</width>
-           <height>106</height>
-          </rect>
-         </property>
-         <layout class="QVBoxLayout" name="verticalLayout_3">
-          <item>
-           <layout class="QHBoxLayout" name="horizontalLayout_2">
-            <property name="leftMargin">
-             <number>10</number>
-            </property>
-            <property name="topMargin">
-             <number>10</number>
-            </property>
-            <property name="rightMargin">
-             <number>10</number>
-            </property>
-            <property name="bottomMargin">
-             <number>10</number>
-            </property>
-            <item>
-             <widget class="QLabel" name="lbl_rtsp_port">
-              <property name="text">
-               <string>CMD TCP Port</string>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QLineEdit" name="edit_port"/>
-            </item>
-           </layout>
-          </item>
-          <item>
-           <layout class="QHBoxLayout" name="horizontalLayout_3">
-            <property name="leftMargin">
-             <number>10</number>
-            </property>
-            <property name="topMargin">
-             <number>10</number>
-            </property>
-            <property name="rightMargin">
-             <number>10</number>
-            </property>
-            <property name="bottomMargin">
-             <number>10</number>
-            </property>
-            <item>
-             <widget class="QLabel" name="lbl_ctrl_port">
-              <property name="text">
-               <string>CMD COM Port</string>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QLineEdit" name="edit_ctl_port"/>
-            </item>
-           </layout>
-          </item>
-         </layout>
-        </widget>
-       </widget>
-      </widget>
-     </item>
-    </layout>
-   </widget>
+       </item>
+      </layout>
+     </widget>
+    </item>
+   </layout>
   </widget>
   <widget class="QMenuBar" name="menubar">
    <property name="geometry">

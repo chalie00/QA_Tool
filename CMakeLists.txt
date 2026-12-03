@@ -4,12 +4,14 @@ project(TestTool LANGUAGES CXX)
 find_package(Qt6 6.5 REQUIRED COMPONENTS
         Core
         Widgets
+        Svg
         Network
         SerialPort
 )
 
 qt_standard_project_setup()
 
+set(CMAKE_AUTORCC ON)
 qt_add_executable(TestTool
         WIN32 MACOSX_BUNDLE
         main.cpp
@@ -30,7 +32,16 @@ qt_add_executable(TestTool
         videoWidget.cpp
         ffmpegDecoder.h
         ffmpegDecoder.cpp
+        assets/ptz-icons.qrc
+        mainwindow_ui.cpp
+        cameraInfo.cpp
 )
+
+#QInfo 활성화
+set_target_properties(TestTool PROPERTIES
+        WIN32_EXECUTABLE FALSE
+)
+
 # FFmpeg 설정
 set(FFMPEG_ROOT
         "${CMAKE_CURRENT_SOURCE_DIR}/Lib/FFmpeg/FFmpeg-release-7.1/msvc/ffmpeg-lgpl"
@@ -82,6 +93,7 @@ target_link_libraries(TestTool
         PRIVATE
         Qt::Core
         Qt::Widgets
+        Qt6::Svg
         Qt6::Network
         Qt6::SerialPort
         testtool_ffmpeg
@@ -114,20 +126,34 @@ option(TESTTOOL_BUILD_UI_TESTS "Build local lens-control UI integration tests" O
 if (TESTTOOL_BUILD_UI_TESTS AND WIN32)
     enable_testing()
     add_executable(tsm_lens_ui_tests
+            assets/ptz-icons.qrc
             tests/lensUiTests.cpp
-            mainwindow.cpp mainwindow.h mainwindow.ui
-            config.cpp config.h appPath.cpp appPath.h
-            streamService.cpp streamService.h
+            mainwindow.cpp
+            mainwindow.h
+            mainwindow.ui
+            config.cpp
+            config.h
+            appPath.cpp
+            appPath.h
+            streamService.cpp
+            streamService.h
+            mainwindow_ui.cpp
+            cameraInfo.cpp
 
-            ffmpegDecoder.cpp ffmpegDecoder.h
-            videoWidget.cpp videoWidget.h
+            ffmpegDecoder.cpp
+            ffmpegDecoder.h
+            videoWidget.cpp
+            videoWidget.h
 
-            commandService.cpp commandService.h tsmProtocol.cpp tsmProtocol.h
+            commandService.cpp
+            commandService.h
+            tsmProtocol.cpp
+            tsmProtocol.h
     )
     target_include_directories(tsm_lens_ui_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_compile_features(tsm_lens_ui_tests PRIVATE cxx_std_17)
     target_link_libraries(tsm_lens_ui_tests PRIVATE
-            Qt6::Core Qt6::Widgets
+            Qt6::Core Qt6::Widgets Qt6::Svg
             Qt6::Network Qt6::SerialPort crypt32
             testtool_ffmpeg
     )

@@ -4,6 +4,7 @@
 #include "tsmProtocol.h"
 
 #include <QObject>
+#include <QTimer>
 
 class QIODevice;
 class QTcpSocket;
@@ -45,5 +46,7 @@ private:
     Tsm::PacketParser m_parser;
     QByteArray m_pending;
     bool m_flushing = false;
+
+    QTimer m_connectTimer;
 };
 #endif
