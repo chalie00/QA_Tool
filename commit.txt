@@ -4,4 +4,20 @@
 3. Added JSON support
 4. Added installation folder permission check
 
+2026.12.03
+1. Separate UI initialization into `mainwindow_ui.cpp` and camera information handling into `cameraInfo.cpp`.
+2. Add PTZ, AF, Zoom, and Focus icon buttons, along with lens position and speed displays.
+3. Query lens status and camera information upon connection and update the UI with received values.
+4. Manage shared styles in `control.qss`.
+5. Enable window resizing and apply the TestTool window title and logo.
+6. Add a TCP connection timeout and HEX logging for transmitted and received data.
+7. Improve FFmpeg pixel format and color range handling, and update the RTSP timeout option.
 
+TODO
+1. Save Parameter
+2. 3.4 Image Adjust
+
+2. 3.3.2
+3. 3.3.3
+4. 3.3.4
+5. 3.3.5

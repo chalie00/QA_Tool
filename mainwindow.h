@@ -21,6 +21,9 @@ class QEvent;
 class QLabel;
 class QLineEdit;
 class QFrame;
+class QComboBox;
+class QAbstractButton;
+class QSlider;
 
 namespace Tsm { struct Frame; }
 
@@ -46,26 +49,43 @@ private:
     VideoWidget *m_videoWidget = nullptr;
     CommandService* m_cmdService = nullptr;
 
-    QWidget* ptzPanel = nullptr;
-    QWidget* m_lensDetailsPanel = nullptr;
     QPushButton* m_activeLensButton = nullptr;
+
+    QWidget* ptzPanel = nullptr;
     QPushButton* m_buttonZoomIn = nullptr;
     QPushButton* m_buttonZoomOut = nullptr;
     QPushButton* m_buttonFocusFar = nullptr;
     QPushButton* m_buttonFocusNear = nullptr;
     QPushButton* m_buttonAutoFocus = nullptr;
+
     QLineEdit* m_zoomPosEdit = nullptr;
     QLineEdit* m_zoomSpdEdit = nullptr;
     QLineEdit* m_focusPosEdit = nullptr;
     QLineEdit* m_focusSpdEdit = nullptr;
 
+    QComboBox* m_calMode = nullptr;
+    QComboBox* m_colorMode = nullptr;
+
+    QAbstractButton* m_mirrorBtn = nullptr;
+    QAbstractButton* m_flipBtn = nullptr;
+    QAbstractButton* m_disBtn = nullptr;
+
+    QSlider* m_brightnessSlider = nullptr;
+    QLabel* m_brightnessValue = nullptr;
+    QSlider* m_contrastSlider = nullptr;
+    QSlider* m_gammaSlider = nullptr;
+    QSlider* m_DeEnSlider = nullptr;
+    QSlider* m_2DNRSlider = nullptr;
+    QSlider* m_3DNRSlider = nullptr;
+
     QFrame* ptzUI_Init();
 
     void mainLayout_Init();
     void camConnect_Init();
-    void lensDetailCtrl_Init();
+    QWidget* lensDetailCtrl_Init(QWidget* parent);
     void allUI_Init();
-    void createCamCtrl_Init();
+    void camCtrlLayout_Init();
+    QWidget* camFunc_Init(QWidget* parent);
 
     bool loadInitConfig();
     void saveSelectedModel();
@@ -76,6 +96,9 @@ private:
     void resetCamInfo();
     void requestCameraInfo();
     void updateCameraInfo(const Tsm::Frame& frame);
+
+    void camFunctionControl();
+    void sendImageConfiguration(QWidget* control, int index);
 
 
 };

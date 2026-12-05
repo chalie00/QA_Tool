@@ -35,6 +35,9 @@ qt_add_executable(TestTool
         assets/ptz-icons.qrc
         mainwindow_ui.cpp
         cameraInfo.cpp
+        camfunctioncontrol.cpp
+        customdesign.cpp
+        customdesign.h
 )
 
 #QInfo 활성화

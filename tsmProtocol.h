@@ -79,6 +79,7 @@ struct ImageConfiguration {
     int noise2d = -1;
     int noise3d = -1;
     quint8 digitalZoomTenths = 0; // 0 or 10..80
+    quint8 digitalStabilizer = 0; // 0 변경 없음, 1 OFF, 2 ON
 };
 
 quint8 checksum(const QByteArray &packet); // sum of offsets 1..20 modulo 256

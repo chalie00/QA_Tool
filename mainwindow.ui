@@ -215,7 +215,7 @@ QTabBar::tab:selected {
            </property>
            <property name="maximumSize">
             <size>
-             <width>640</width>
+             <width>500</width>
              <height>16777215</height>
             </size>
            </property>
@@ -475,7 +475,7 @@ QTabBar::tab:selected {
      <x>0</x>
      <y>0</y>
      <width>1920</width>
-     <height>23</height>
+     <height>33</height>
     </rect>
    </property>
   </widget>

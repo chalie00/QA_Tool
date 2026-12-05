@@ -191,6 +191,9 @@ void MainWindow::setupConnections() {
     bindLensButton(m_buttonFocusFar, Tsm::LensAction::FocusFar);
     bindLensButton(m_buttonFocusNear, Tsm::LensAction::FocusNear);
     bindLensButton(m_buttonAutoFocus, Tsm::LensAction::Autofocus);
+
+    //*************************************************Camera Function *************************************************
+    camFunctionControl();
 }
 
 void MainWindow::stopLens() {

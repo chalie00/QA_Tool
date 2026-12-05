@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"  //Designer 위젯 접근 시 필요
+#include "customdesign.h"
 
 #include <QWidget>
 #include <QLayout>
@@ -15,6 +16,14 @@
 #include <QFrame>
 #include <QFile>
 #include <QDebug>
+#include <QComboBox>
+#include <QList>
+#include <QPair>
+#include <QAbstractButton>
+#include <QPainter>
+#include <QVariantAnimation>
+#include <QEasingCurve>
+#include <QSlider>
 
 namespace {
 constexpr int frameMargin = 3;
@@ -49,8 +58,8 @@ QLabel* createLbl(QWidget* parent, const QString& text, const QString& name = QS
     return label;
 }
 
-QLineEdit* createEdit(QWidget* parent, const QString& name, const QString& accessibleName, int width, int row,
-                                                int column, QGridLayout* grid = nullptr) {
+QLineEdit* createEdit(QWidget* parent, const QString& name, const QString& accessibleName, int width, int row, int column,
+                      QGridLayout* grid = nullptr) {
     auto* edit = new QLineEdit(parent);
     edit->setObjectName(name);
     edit->setAccessibleName(accessibleName);
@@ -58,6 +67,27 @@ QLineEdit* createEdit(QWidget* parent, const QString& name, const QString& acces
 
     grid->addWidget(edit, row, column);
     return edit;
+}
+
+QSlider* createSlider(QWidget* parent, const QString& name, int rangeS, int rangeE, int width, int row, int column,
+                      QGridLayout* grid = nullptr) {
+    auto* slider = new QSlider(Qt::Horizontal, parent);
+    slider->setObjectName(name);
+    slider->setRange(rangeS, rangeE);
+    slider->setSingleStep(1);
+    slider->setTickInterval(1);
+    slider->setTickPosition(QSlider::TicksBelow);
+    slider->setMinimumWidth(width);
+    slider->setValue(5);
+
+    auto* sliderValue = new QLabel("5", parent);
+    sliderValue->setFixedWidth(24);
+    sliderValue->setAlignment(Qt::AlignCenter);
+
+    grid->addWidget(slider, row, column);
+    grid->addWidget(sliderValue, row, column + 1);
+
+    return slider;
 }
 }  // End Of Namespace
 
@@ -79,6 +109,14 @@ void MainWindow::mainLayout_Init() {
 
     if (QLayout* layout = ui->centralwidget->layout()) {
         layout->setContentsMargins(1, 1, 1, 1);
+    }
+
+    //영상 프레임 크기
+    ui->frameVideo -> setFixedSize(1280, 720);
+    // 영상 프레임 내부 여백 제거
+    if (QLayout* layout = ui->frameVideo->layout()) {
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->setSpacing(0);
     }
 }
 
@@ -127,7 +165,7 @@ QFrame* MainWindow::ptzUI_Init() {
     ptzArea->setObjectName("ptzControlArea");
 
     auto* ptzLayout = new QGridLayout(ptzArea);
-    ptzLayout->setContentsMargins(6, 6, 6, 6);
+    ptzLayout->setContentsMargins(3, 3, 3, 3);
     ptzLayout->setSpacing(ptzUISpace);
 
     const int buttonWidth = (ptzPanel->width() - ptzUISpace) / 2;
@@ -149,59 +187,142 @@ QFrame* MainWindow::ptzUI_Init() {
     return ptzArea;
 }
 
-void MainWindow::lensDetailCtrl_Init() {
-    auto* group = ui->lensControlGroup;
+QWidget* MainWindow::lensDetailCtrl_Init(QWidget* parent) {
+    auto* detailBase = new QWidget(parent);
+    detailBase->setObjectName("lensDetailsArea");
+
     constexpr int width = 50;
     constexpr int height = 40;
 
-    m_lensDetailsPanel = new QWidget(group);
-    m_lensDetailsPanel->setObjectName("lensDetailsPanel");
-    auto* detailsGrid = new QGridLayout(m_lensDetailsPanel);
+    auto* detailsGrid = new QGridLayout(detailBase);
     detailsGrid->setContentsMargins(0, 0, 0, 0);
     detailsGrid->setSpacing(ptzUISpace);
 
     // Zoom, Position Label
-    createLbl(m_lensDetailsPanel, tr("POS."), "lblLensPos", lblWidth, lblHeight, 0, 1, detailsGrid);
-    createLbl(m_lensDetailsPanel, tr("SPD."), "lblLensSpd", lblWidth*4/5, lblHeight, 0, 2, detailsGrid);
-    createLbl(m_lensDetailsPanel, tr("Zoom"), "lblZoom", 40, lblHeight, 1, 0, detailsGrid);
-    createLbl(m_lensDetailsPanel, tr("Focus"), "lblFocus", 40, lblHeight, 2, 0, detailsGrid);
+    createLbl(detailBase, tr("POS."), "lblLensPos", lblWidth, lblHeight, 0, 1, detailsGrid);
+    createLbl(detailBase, tr("SPD."), "lblLensSpd", lblWidth * 4 / 5, lblHeight, 0, 2, detailsGrid);
+    createLbl(detailBase, tr("Zoom"), "lblZoom", 40, lblHeight, 1, 0, detailsGrid);
+    createLbl(detailBase, tr("Focus"), "lblFocus", 40, lblHeight, 2, 0, detailsGrid);
 
-    //Zoom Position Text Edit
-    m_zoomPosEdit = createEdit(m_lensDetailsPanel, "editZoomPos", tr("Zoom position"), lblWidth, 1, 1, detailsGrid);
-    m_zoomSpdEdit = createEdit(m_lensDetailsPanel, "editZoomSpd", tr("Zoom speed"), lblWidth*4/5, 1, 2, detailsGrid);
-    m_focusPosEdit = createEdit(m_lensDetailsPanel, "editFocusPos", tr("Focus position"), lblWidth, 2, 1, detailsGrid);
-    m_focusSpdEdit = createEdit(m_lensDetailsPanel, "editFocusSpd", tr("Focus speed"), lblWidth*4/5, 2, 2, detailsGrid);
+    // Zoom Position Text Edit
+    m_zoomPosEdit = createEdit(detailBase, "editZoomPos", tr("Zoom position"), lblWidth, 1, 1, detailsGrid);
+    m_zoomSpdEdit = createEdit(detailBase, "editZoomSpd", tr("Zoom speed"), lblWidth * 4 / 5, 1, 2, detailsGrid);
+    m_focusPosEdit = createEdit(detailBase, "editFocusPos", tr("Focus position"), lblWidth, 2, 1, detailsGrid);
+    m_focusSpdEdit = createEdit(detailBase, "editFocusSpd", tr("Focus speed"), lblWidth * 4 / 5, 2, 2, detailsGrid);
 
-    m_lensDetailsPanel->setFixedSize(detailsGrid->sizeHint());
+    detailBase->setFixedSize(detailsGrid->sizeHint());
+
+    return detailBase;
 }
 
-void MainWindow::createCamCtrl_Init() {
+QWidget* MainWindow::camFunc_Init(QWidget* parent) {
+    auto* funcBase = new QWidget(parent);
+    funcBase->setObjectName("cameraFunctionsArea");
+
+    auto* grid = new QGridLayout(funcBase);
+    grid->setContentsMargins(0, 0, 0, 0);
+    grid->setHorizontalSpacing(2);
+    grid->setVerticalSpacing(2);
+    
+    int width = 80;
+    int height = 24;
+
+    // Calibration ComboBox
+    auto* calLbl = createLbl(funcBase, tr("Cali.Mode"), "lblCaliMode", width, height, 0, 0, grid);
+    m_calMode = new QComboBox(funcBase);
+    m_calMode->setObjectName("caliMode");
+    const QList<QPair<QString, int>> caliModeList = {{tr("Manual"), 1}, {tr("Auto"), 2}, {tr("Interval"), 3}};
+    for (const auto& mode : caliModeList) {
+        m_calMode->addItem(mode.first, mode.second);
+    }
+    m_calMode->setMinimumWidth(width);
+    m_calMode->setCurrentIndex(0);
+
+    // Image Mode Combox
+    auto* imgModeLbl = createLbl(funcBase, tr("Image Mode"), "lblImageMode", width, height, 1, 0, grid);
+    m_colorMode = new QComboBox(funcBase);
+    m_colorMode->setObjectName("Image Mode");
+    const QList<QPair<QString, int>> imageModeList = {{tr("White Hot"), 1}, {tr("Black Hot"), 2}, {tr("Red Hot"), 3},
+                                                      {tr("Ironbow"), 4},   {tr("Rainbow"), 5},   {tr("Night"), 6},
+                                                      {tr("Medical"), 7}};
+    for (const auto& mode : imageModeList) {
+        m_colorMode->addItem(mode.first, mode.second);
+    }
+    m_colorMode->setMinimumWidth(width);
+    m_colorMode->setCurrentIndex(0);
+
+    // Mirror, Flip, DIS
+    auto* mirrorLbl = createLbl(funcBase, tr("Mirror"), "lblMirror", width, height, 2, 0, grid);
+    m_mirrorBtn = new ToggleSwitch(funcBase);
+    m_mirrorBtn->setObjectName("mirrorSwitch");
+    m_mirrorBtn->setAccessibleName(tr("Mirror"));
+    m_mirrorBtn->setFixedSize(50, height);
+
+    auto* flipLbl = createLbl(funcBase, tr("Flip"), "lblflip", width, height, 3, 0, grid);
+    m_flipBtn = new ToggleSwitch(funcBase);
+    m_flipBtn->setObjectName("flipSwitch");
+    m_flipBtn->setAccessibleName(tr("flip"));
+    m_flipBtn->setFixedSize(50, height);
+
+    auto* disLbl = createLbl(funcBase, tr("DIS"), "disflip", width, height, 4, 0, grid);
+    m_disBtn = new ToggleSwitch(funcBase);
+    m_disBtn->setObjectName("disSwitch");
+    m_disBtn->setAccessibleName(tr("dis"));
+    m_disBtn->setFixedSize(50, height);
+
+    // Brightness, Contrast, Gamma, Detail En., 2DNR, 3DNR
+    createLbl(funcBase, tr("Brightness"), "lblBrightness", width, height, 0, 3, grid);
+    createLbl(funcBase, tr("Contrast"),   "lblContrast",   width, height, 1, 3, grid);
+    createLbl(funcBase, tr("Gamma"),      "lblGamma",      width, height, 2, 3, grid);
+    createLbl(funcBase, tr("Detail EN."),     "lblDetail",     width, height, 3, 3, grid);
+    createLbl(funcBase, tr("2D NR"),      "lbl2DNR",       width, height, 4, 3, grid);
+    createLbl(funcBase, tr("3D NR"),      "lbl3DNR",       width, height, 5, 3, grid);
+
+    m_brightnessSlider = createSlider(funcBase, "brightnessSlider", 0, 10, 100, 0, 4, grid);
+    m_contrastSlider = createSlider(funcBase, "contrastSlider", 0, 10, 100, 1, 4, grid);
+    m_gammaSlider = createSlider(funcBase, "gammaSlider", 0, 10, 100, 2, 4, grid);
+    m_DeEnSlider = createSlider(funcBase, "DeEnSlider", 0, 10, 100, 3, 4, grid);
+    m_2DNRSlider = createSlider(funcBase, "2DNRSlider", 0, 10, 100, 4, 4, grid);
+    m_3DNRSlider = createSlider(funcBase, "3DNRSlider", 0, 10, 100, 5, 4, grid);
+
+    grid->addWidget(m_calMode, 0, 1);
+    grid->addWidget(m_colorMode, 1, 1);
+    grid->addWidget(m_mirrorBtn, 2, 1);
+    grid->addWidget(m_flipBtn, 3, 1);
+    grid->addWidget(m_disBtn, 4, 1);
+
+    return funcBase;
+}
+
+void MainWindow::camCtrlLayout_Init() {
     auto* group = ui->lensControlGroup;
+
+    auto* detailFuncArea = new QFrame(group);
+    detailFuncArea->setObjectName("detailFuncArea");
+    detailFuncArea->setMinimumWidth(280);
+
+    auto* vertiLayout = new QVBoxLayout(detailFuncArea);
+    vertiLayout->setContentsMargins(3, 3, 3, 3);
+
+    auto* horiLayout = new QHBoxLayout;
+    horiLayout->setContentsMargins(0, 0, 0, 0);
+    horiLayout->setSpacing(6);
+
     auto* ptzArea = ptzUI_Init();
-    lensDetailCtrl_Init();
+    auto* lensDetailArea = lensDetailCtrl_Init(detailFuncArea);
+    auto* camFuncArea = camFunc_Init(detailFuncArea);
+    horiLayout->addWidget(lensDetailArea, 0, Qt::AlignTop);
+    horiLayout->addWidget(camFuncArea, 0, Qt::AlignTop);
 
-    // 오른쪽: 입력창 및 기타 기능 영역
-    auto* otherArea = new QFrame(group);
-    otherArea->setObjectName("otherFunctionsArea");
-    otherArea->setMinimumWidth(280);
+    vertiLayout->addLayout(horiLayout);
+    horiLayout->addStretch();
 
-    auto* otherLayout = new QVBoxLayout(otherArea);
-    otherLayout->setContentsMargins(6, 6, 6, 6);
-    otherLayout->setSpacing(ptzUISpace);
-
-    // 기존 위치·속도 입력 표를 왼쪽 위에 배치
-    otherLayout->addWidget(m_lensDetailsPanel, 0, Qt::AlignLeft);
-
-    // 추가 기능은 이 위치에 addWidget()으로 넣으면 됩니다.
-    otherLayout->addStretch();
-
-    // 두 영역을 가로로 배치
     auto* mainLayout = new QHBoxLayout(group);
     mainLayout->setContentsMargins(frameMargin, frameMargin, frameMargin, frameMargin);
     mainLayout->setSpacing(8);
 
     mainLayout->addWidget(ptzArea, 0);
-    mainLayout->addWidget(otherArea, 1);
+    mainLayout->addWidget(detailFuncArea, 2);
 }
 
 void MainWindow::allUI_Init() {
@@ -235,6 +356,5 @@ void MainWindow::allUI_Init() {
     }
 
     resetCamInfo();
-    createCamCtrl_Init();
+    camCtrlLayout_Init();
 }
-

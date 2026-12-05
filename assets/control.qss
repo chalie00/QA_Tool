@@ -82,3 +82,7 @@ QGroupBox#lensControlGroup QWidget {
         border-radius: 4px;
         padding: 5px;
     }
+
+QGroupBox#lensControlGroup {
+    padding: 3px;
+}

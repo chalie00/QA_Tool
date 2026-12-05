@@ -125,6 +125,7 @@ QByteArray calibrateImage()
 }
 QByteArray imageConfiguration(const ImageConfiguration &s)
 {
+    if (s.digitalStabilizer > 2) return {};
     if (s.calibrationMode > 3 || s.mirrorFlip > 4 || s.palette > 7
         || (s.intervalSeconds && (s.intervalSeconds < 30 || s.intervalSeconds > 1800))
         || (s.digitalZoomTenths && (s.digitalZoomTenths < 10 || s.digitalZoomTenths > 80))) return {};
@@ -134,7 +135,7 @@ QByteArray imageConfiguration(const ImageConfiguration &s)
         pack(s.calibrationMode, 0) | s.intervalSeconds,
         pack(s.mirrorFlip, s.palette, quint8(s.brightness + 1), quint8(s.contrast + 1)),
         pack(quint8(s.gamma + 1), quint8(s.detail + 1), quint8(s.noise2d + 1), quint8(s.noise3d + 1)),
-        pack(s.digitalZoomTenths, 0)});
+        pack(s.digitalZoomTenths, s.digitalStabilizer)});
 }
 QByteArray agcConfiguration(quint8 mode)
 {
