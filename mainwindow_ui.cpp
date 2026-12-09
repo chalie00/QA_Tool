@@ -80,15 +80,17 @@ QSlider* createSlider(QWidget* parent, const QString& name, int rangeS, int rang
     slider->setMinimumWidth(width);
     slider->setValue(5);
 
-    auto* sliderValue = new QLabel("5", parent);
+    auto* sliderValue = new QLabel(QString::number(slider->value()), parent);
     sliderValue->setFixedWidth(24);
     sliderValue->setAlignment(Qt::AlignCenter);
+    QObject::connect(slider, &QSlider::valueChanged, sliderValue,
+                     [sliderValue](int value) { sliderValue->setText(QString::number(value)); });
 
     grid->addWidget(slider, row, column);
     grid->addWidget(sliderValue, row, column + 1);
 
     return slider;
-}
+};
 }  // End Of Namespace
 
 void MainWindow::mainLayout_Init() {
@@ -111,8 +113,8 @@ void MainWindow::mainLayout_Init() {
         layout->setContentsMargins(1, 1, 1, 1);
     }
 
-    //영상 프레임 크기
-    ui->frameVideo -> setFixedSize(1280, 720);
+    // 영상 프레임 크기
+    ui->frameVideo->setFixedSize(1280, 720);
     // 영상 프레임 내부 여백 제거
     if (QLayout* layout = ui->frameVideo->layout()) {
         layout->setContentsMargins(0, 0, 0, 0);
@@ -151,14 +153,15 @@ QFrame* MainWindow::ptzUI_Init() {
     createBtn(ptzPanel, ":/icons/down.svg", {}, 48, 48, 32, 32, 2, 1, grid);
     createBtn(ptzPanel, ":/icons/left.svg", {}, 48, 48, 32, 32, 1, 0, grid);
     createBtn(ptzPanel, ":/icons/right.svg", {}, 48, 48, 32, 32, 1, 2, grid);
-    m_buttonAutoFocus = createBtn(ptzPanel, ":/icons/auto-focus.svg", {}, 48, 48, 32, 32, 1, 1, grid);
+    m_BtnAutoFocus = createBtn(ptzPanel, ":/icons/auto-focus.svg", {}, 48, 48, 32, 32, 1, 1, grid);
 
     ptzPanel->setFixedSize(grid->sizeHint());
 
-    m_buttonZoomIn = createBtn(group, ":/icons/zoom-in.svg", "btnZoomIn");
-    m_buttonZoomOut = createBtn(group, ":/icons/zoom-out.svg", "btnZoomOut");
-    m_buttonFocusFar = createBtn(group, ":/icons/focus-far.svg", "btnFocusFar");
-    m_buttonFocusNear = createBtn(group, ":/icons/focus-near.svg", "btnFocusNear");
+    // Zoom
+    m_BntZoomIn = createBtn(group, ":/icons/zoom-in.svg", "btnZoomIn");
+    m_BtnZoomOut = createBtn(group, ":/icons/zoom-out.svg", "btnZoomOut");
+    m_BtnFocusFar = createBtn(group, ":/icons/focus-far.svg", "btnFocusFar");
+    m_BtnFocusNear = createBtn(group, ":/icons/focus-near.svg", "btnFocusNear");
 
     //*****************************************  PTZ LayOut Set  *******************************************
     auto* ptzArea = new QFrame(group);
@@ -170,16 +173,16 @@ QFrame* MainWindow::ptzUI_Init() {
 
     const int buttonWidth = (ptzPanel->width() - ptzUISpace) / 2;
 
-    for (auto* button : {m_buttonZoomIn, m_buttonZoomOut, m_buttonFocusFar, m_buttonFocusNear}) {
+    for (auto* button : {m_BntZoomIn, m_BtnZoomOut, m_BtnFocusFar, m_BtnFocusNear}) {
         button->setFixedSize(buttonWidth, zfHeight);
         button->setIconSize(QSize(24, 24));
     }
 
     ptzLayout->addWidget(ptzPanel, 0, 0, 1, 2);
-    ptzLayout->addWidget(m_buttonZoomIn, 1, 0);
-    ptzLayout->addWidget(m_buttonZoomOut, 1, 1);
-    ptzLayout->addWidget(m_buttonFocusFar, 2, 0);
-    ptzLayout->addWidget(m_buttonFocusNear, 2, 1);
+    ptzLayout->addWidget(m_BntZoomIn, 1, 0);
+    ptzLayout->addWidget(m_BtnZoomOut, 1, 1);
+    ptzLayout->addWidget(m_BtnFocusFar, 2, 0);
+    ptzLayout->addWidget(m_BtnFocusNear, 2, 1);
 
     // 창을 늘려도 왼쪽 영역의 폭은 유지
     ptzArea->setFixedWidth(ptzLayout->sizeHint().width());
@@ -191,27 +194,61 @@ QWidget* MainWindow::lensDetailCtrl_Init(QWidget* parent) {
     auto* detailBase = new QWidget(parent);
     detailBase->setObjectName("lensDetailsArea");
 
-    constexpr int width = 50;
-    constexpr int height = 40;
+    auto* layout = new QVBoxLayout(detailBase);
 
-    auto* detailsGrid = new QGridLayout(detailBase);
+    // ptzArea의 여백과 동일하게 설정
+    layout->setContentsMargins(0, 3, 0, 3);
+    layout->setSpacing(ptzUISpace);
+
+    // 1. POS/SPD 영역
+    auto* infoBase = new QWidget(detailBase);
+    infoBase->setFixedHeight(ptzPanel->height());
+
+    auto* detailsGrid = new QGridLayout(infoBase);
     detailsGrid->setContentsMargins(0, 0, 0, 0);
     detailsGrid->setSpacing(ptzUISpace);
 
-    // Zoom, Position Label
-    createLbl(detailBase, tr("POS."), "lblLensPos", lblWidth, lblHeight, 0, 1, detailsGrid);
+    createLbl(infoBase, tr("POS."), "lblLensPos", lblWidth, lblHeight, 0, 1, detailsGrid);
     createLbl(detailBase, tr("SPD."), "lblLensSpd", lblWidth * 4 / 5, lblHeight, 0, 2, detailsGrid);
     createLbl(detailBase, tr("Zoom"), "lblZoom", 40, lblHeight, 1, 0, detailsGrid);
     createLbl(detailBase, tr("Focus"), "lblFocus", 40, lblHeight, 2, 0, detailsGrid);
 
-    // Zoom Position Text Edit
+    // // Zoom Position Text Edit
     m_zoomPosEdit = createEdit(detailBase, "editZoomPos", tr("Zoom position"), lblWidth, 1, 1, detailsGrid);
     m_zoomSpdEdit = createEdit(detailBase, "editZoomSpd", tr("Zoom speed"), lblWidth * 4 / 5, 1, 2, detailsGrid);
     m_focusPosEdit = createEdit(detailBase, "editFocusPos", tr("Focus position"), lblWidth, 2, 1, detailsGrid);
     m_focusSpdEdit = createEdit(detailBase, "editFocusSpd", tr("Focus speed"), lblWidth * 4 / 5, 2, 2, detailsGrid);
 
-    detailBase->setFixedSize(detailsGrid->sizeHint());
+    // 입력칸은 위에 모으고 남는 공간은 아래에 배치
+    detailsGrid->setRowStretch(3, 1);
+    layout->addWidget(infoBase);
 
+    // 2. D-Zoom 영역
+    m_BtnDZoomIn = createBtn(detailBase, ":/icons/digital-zoom-in.svg", "btnDZoomIn");
+    m_BtnDZoomOut = createBtn(detailBase, ":/icons/digital-zoom-out.svg", "btnDZoomOut");
+    m_dzoomEdit = new QLineEdit("X1", detailBase);
+    m_dzoomEdit->setFixedWidth(30);
+    m_dzoomEdit->setReadOnly(true);
+    m_dzoomEdit->setAlignment(Qt::AlignCenter);
+
+    m_BtnDZoomIn->setFixedSize(m_BntZoomIn->size());
+    m_BtnDZoomOut->setFixedSize(m_BtnZoomOut->size());
+
+    m_BtnDZoomIn->setIconSize(m_BntZoomIn->iconSize());
+    m_BtnDZoomOut->setIconSize(m_BtnZoomOut->iconSize());
+
+    auto* digitalZoomLayout = new QHBoxLayout;
+    digitalZoomLayout->setContentsMargins(0, 0, 0, 0);
+    digitalZoomLayout->setSpacing(ptzUISpace);
+    digitalZoomLayout->addWidget(m_BtnDZoomIn);
+    digitalZoomLayout->addWidget(m_BtnDZoomOut);
+    digitalZoomLayout->addWidget(m_dzoomEdit);
+    digitalZoomLayout->addStretch();
+
+    layout->addLayout(digitalZoomLayout);
+    layout->addSpacing(ptzUISpace + zfHeight);
+
+    detailBase->setFixedSize(layout->sizeHint());
     return detailBase;
 }
 
@@ -223,8 +260,8 @@ QWidget* MainWindow::camFunc_Init(QWidget* parent) {
     grid->setContentsMargins(0, 0, 0, 0);
     grid->setHorizontalSpacing(2);
     grid->setVerticalSpacing(2);
-    
-    int width = 80;
+
+    int width = 60;
     int height = 24;
 
     // Calibration ComboBox
@@ -271,12 +308,12 @@ QWidget* MainWindow::camFunc_Init(QWidget* parent) {
     m_disBtn->setFixedSize(50, height);
 
     // Brightness, Contrast, Gamma, Detail En., 2DNR, 3DNR
-    createLbl(funcBase, tr("Brightness"), "lblBrightness", width, height, 0, 3, grid);
-    createLbl(funcBase, tr("Contrast"),   "lblContrast",   width, height, 1, 3, grid);
-    createLbl(funcBase, tr("Gamma"),      "lblGamma",      width, height, 2, 3, grid);
-    createLbl(funcBase, tr("Detail EN."),     "lblDetail",     width, height, 3, 3, grid);
-    createLbl(funcBase, tr("2D NR"),      "lbl2DNR",       width, height, 4, 3, grid);
-    createLbl(funcBase, tr("3D NR"),      "lbl3DNR",       width, height, 5, 3, grid);
+    createLbl(funcBase, tr("BRT."), "lblBrightness", width, height, 0, 3, grid);
+    createLbl(funcBase, tr("CONT."), "lblContrast", width, height, 1, 3, grid);
+    createLbl(funcBase, tr("Gamma"), "lblGamma", width, height, 2, 3, grid);
+    createLbl(funcBase, tr("Detail EN."), "lblDetail", width, height, 3, 3, grid);
+    createLbl(funcBase, tr("2D NR"), "lbl2DNR", width, height, 4, 3, grid);
+    createLbl(funcBase, tr("3D NR"), "lbl3DNR", width, height, 5, 3, grid);
 
     m_brightnessSlider = createSlider(funcBase, "brightnessSlider", 0, 10, 100, 0, 4, grid);
     m_contrastSlider = createSlider(funcBase, "contrastSlider", 0, 10, 100, 1, 4, grid);
@@ -285,11 +322,36 @@ QWidget* MainWindow::camFunc_Init(QWidget* parent) {
     m_2DNRSlider = createSlider(funcBase, "2DNRSlider", 0, 10, 100, 4, 4, grid);
     m_3DNRSlider = createSlider(funcBase, "3DNRSlider", 0, 10, 100, 5, 4, grid);
 
+    // Refresh, Save, Reboot, Init
+    m_BtnRefresh = new QPushButton("Refresh", funcBase);
+    m_BtnRefresh->setObjectName("refreshBtn");
+    m_BtnRefresh->setFixedSize(80, 24);
+    m_BtnSave = new QPushButton("Save", funcBase);
+    m_BtnSave->setObjectName("saveBtn");
+    m_BtnSave->setFixedSize(80, 24);
+    m_BtnReboot = new QPushButton("Rebooting", funcBase);
+    m_BtnReboot->setObjectName("rebootingBtn");
+    m_BtnReboot->setFixedSize(80, 24);
+    m_BtnInit = new QPushButton("Init", funcBase);
+    m_BtnInit->setObjectName("initBtn");
+    m_BtnInit->setFixedSize(80, 24);
+
+    auto* refreshSaveLayout = new QGridLayout;
+    refreshSaveLayout->setContentsMargins(0, 0, 0, 0);
+    refreshSaveLayout->setSpacing(2);
+    refreshSaveLayout->setVerticalSpacing(2);
+
+    refreshSaveLayout->addWidget(m_BtnRefresh, 0, 0);
+    refreshSaveLayout->addWidget(m_BtnSave, 0, 1);
+    refreshSaveLayout->addWidget(m_BtnReboot, 1, 0);
+    refreshSaveLayout->addWidget(m_BtnInit, 1, 1);
+
     grid->addWidget(m_calMode, 0, 1);
     grid->addWidget(m_colorMode, 1, 1);
     grid->addWidget(m_mirrorBtn, 2, 1);
     grid->addWidget(m_flipBtn, 3, 1);
     grid->addWidget(m_disBtn, 4, 1);
+    grid->addLayout(refreshSaveLayout, 6, 4);
 
     return funcBase;
 }

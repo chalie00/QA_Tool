@@ -6,6 +6,7 @@
 
 #include "appPath.h"
 #include "config.h"
+#include "tsmProtocol.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -25,43 +26,51 @@ class QComboBox;
 class QAbstractButton;
 class QSlider;
 
-namespace Tsm { struct Frame; }
+namespace Tsm {
+struct Frame;
+}
 
-
-class MainWindow : public QMainWindow
-{
+class MainWindow : public QMainWindow {
     Q_OBJECT
 
 public:
-    explicit MainWindow(QWidget *parent = nullptr);
+    explicit MainWindow(QWidget* parent = nullptr);
     ~MainWindow() override;
 
 protected:
     bool event(QEvent* event) override;
 
 private:
-    Ui::MainWindow *ui;
+    Ui::MainWindow* ui;
 
     AppPaths m_paths;
     QMap<QString, ModelConfig> m_models;
 
-    StreamService *m_streamService = nullptr;
-    VideoWidget *m_videoWidget = nullptr;
+    StreamService* m_streamService = nullptr;
+    VideoWidget* m_videoWidget = nullptr;
     CommandService* m_cmdService = nullptr;
 
     QPushButton* m_activeLensButton = nullptr;
 
     QWidget* ptzPanel = nullptr;
-    QPushButton* m_buttonZoomIn = nullptr;
-    QPushButton* m_buttonZoomOut = nullptr;
-    QPushButton* m_buttonFocusFar = nullptr;
-    QPushButton* m_buttonFocusNear = nullptr;
-    QPushButton* m_buttonAutoFocus = nullptr;
+    QPushButton* m_BntZoomIn = nullptr;
+    QPushButton* m_BtnZoomOut = nullptr;
+    QPushButton* m_BtnFocusFar = nullptr;
+    QPushButton* m_BtnFocusNear = nullptr;
+    QPushButton* m_BtnAutoFocus = nullptr;
+    QPushButton* m_BtnDZoomIn = nullptr;
+    QPushButton* m_BtnDZoomOut = nullptr;
+
+    QPushButton* m_BtnSave = nullptr;
+    QPushButton* m_BtnRefresh = nullptr;
+    QPushButton* m_BtnReboot = nullptr;
+    QPushButton* m_BtnInit = nullptr;
 
     QLineEdit* m_zoomPosEdit = nullptr;
     QLineEdit* m_zoomSpdEdit = nullptr;
     QLineEdit* m_focusPosEdit = nullptr;
     QLineEdit* m_focusSpdEdit = nullptr;
+    QLineEdit* m_dzoomEdit = nullptr;
 
     QComboBox* m_calMode = nullptr;
     QComboBox* m_colorMode = nullptr;
@@ -78,6 +87,28 @@ private:
     QSlider* m_2DNRSlider = nullptr;
     QSlider* m_3DNRSlider = nullptr;
 
+    // UI 초기값 Init 시 Event 방지
+    bool m_applyImgCfg = false;
+    // 재연결
+    bool m_reConnect = false;
+    bool m_waitBoot = false;
+    bool m_lensPosReceived = false;
+
+    // Zoom Value
+    quint16 m_currentZoomPos = 0;
+    int m_zoomMax = 0;
+    int m_zoomMin = 0;
+    int m_zoomSpd = 2;
+
+    // Focus Value
+    quint16 m_currentFocusPos = 0;
+    int m_focusMax = 0;
+    int m_focusMin = 0;
+    int m_focusSpd = 2;
+
+    // D-Zoom Value
+    int m_digitalZoom = 10;
+
     QFrame* ptzUI_Init();
 
     void mainLayout_Init();
@@ -93,13 +124,18 @@ private:
     void connectSelectedModel();
     void setupConnections();
     void stopLens();
+
     void resetCamInfo();
     void requestCameraInfo();
+    void updateLensPosition(const Tsm::Frame& frame);
+    void updateLensLimit(const Tsm::Frame& frame);
     void updateCameraInfo(const Tsm::Frame& frame);
+    void requestImageConfiguration();
+    void updateImageConfiguration(const Tsm::Frame& frame);
+    void saveCameraInfo(Tsm::SaveAction action);
 
+    void lensFunctionControl();
     void camFunctionControl();
     void sendImageConfiguration(QWidget* control, int index);
-
-
 };
-#endif // MAINWINDOW_H
+#endif  // MAINWINDOW_H

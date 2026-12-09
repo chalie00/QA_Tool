@@ -13,11 +13,17 @@
 6. Add a TCP connection timeout and HEX logging for transmitted and received data.
 7. Improve FFmpeg pixel format and color range handling, and update the RTSP timeout option.
 
-TODO
-1. Save Parameter
-2. 3.4 Image Adjust
+2026.12.05 temp
+1. Add calibration and image mode selection combo boxes
+2. Add Mirror, Flip, and DIS toggle switches
+3. Add sliders for brightness, contrast, gamma, detail enhancement, 2D NR, and 3D NR
+4. Reorganize lens controls and camera settings layout
+5. Fix video frame size to 1280x720 and remove inner margins
 
-2. 3.3.2
-3. 3.3.3
-4. 3.3.4
-5. 3.3.5
+2026.12.09
+1. Support absolute zoom and focus positioning with speed and limit validation
+2. Add digital zoom controls and icons
+3. Synchronize image settings and lens status with camera responses
+4. Connect image adjustment sliders and prevent feedback during UI updates
+5. Add configuration refresh, save, reboot, and initialization actions
+6. Refresh camera information and image settings after reboot

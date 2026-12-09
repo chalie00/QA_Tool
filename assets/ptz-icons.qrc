@@ -11,6 +11,8 @@
     <file>focus-near.svg</file>
     <file>focus-far.svg</file>
     <file>auto-focus.svg</file>
+    <file>digital-zoom-in.svg</file>
+    <file>digital-zoom-out.svg</file>
   </qresource>
   <qresource prefix="/styles">
     <file>control.qss</file>

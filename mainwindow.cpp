@@ -18,7 +18,7 @@
 #include <QJsonObject>
 #include <QEvent>
 #include <QPushButton>
-
+#include <QTimer>
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWindow) {
     ui->setupUi(this);
@@ -61,7 +61,7 @@ MainWindow::~MainWindow() {
     delete ui;
 }
 
-//Main 창 FirstResponse가 아니거나, 숨김, 종료 시 Lens Stop
+// Main 창 FirstResponse가 아니거나, 숨김, 종료 시 Lens Stop
 bool MainWindow::event(QEvent* event) {
     if (event->type() == QEvent::WindowDeactivate || event->type() == QEvent::Hide || event->type() == QEvent::Close) {
         stopLens();
@@ -73,12 +73,10 @@ void MainWindow::setupConnections() {
     connect(ui->combo_Model, &QComboBox::activated, this, [this](int) { showSelectedModel(); });
     connect(ui->buttonConnect, &QPushButton::clicked, this, &MainWindow::connectSelectedModel);
 
-    connect(ui->buttonRefreshCameraInfo, &QPushButton::clicked,
-            this, &MainWindow::requestCameraInfo);
+    connect(ui->buttonRefreshCameraInfo, &QPushButton::clicked, this, &MainWindow::requestCameraInfo);
     connect(ui->buttonToggleCameraInfo, &QPushButton::toggled, this, [this](bool expanded) {
         ui->cameraInfoGroup->setVisible(expanded);
-        ui->buttonToggleCameraInfo->setText(
-            expanded ? tr("Hide Camera Data ▼") : tr("Show Camera Data ▲"));
+        ui->buttonToggleCameraInfo->setText(expanded ? tr("Hide Camera Data ▼") : tr("Show Camera Data ▲"));
     });
 
     //*************************************************CommandService****************************************************
@@ -94,44 +92,40 @@ void MainWindow::setupConnections() {
         m_focusPosEdit->clear();
         m_focusSpdEdit->clear();
         const bool queryLensPosSpd = m_cmdService->sendPacket(Tsm::request(Tsm::LensQuery::Position));
-
+        const bool queued = m_cmdService->sendPacket(Tsm::request(Tsm::LensQuery::Limit));
+        qInfo() << "LensLimit request queued:" << queued;
         ui->logTextEdit->appendPlainText(queryLensPosSpd ? "Lens Position Query: TX queued (CMD 0x7200)"
                                                          : "Lens Position Query: Failed");
         ui->buttonRefreshCameraInfo->setEnabled(true);
         requestCameraInfo();
+        requestImageConfiguration();
     });
 
     connect(m_cmdService, &CommandService::frameReceived, this, [this](const Tsm::Frame& frame) {
-        updateCameraInfo(frame);
-        if (frame.command != static_cast<quint16>(Tsm::Command::LensPosition)) {
-            return;
+        const auto command = static_cast<Tsm::Command>(frame.command);
+        switch (command) {
+            case Tsm::Command::Status:
+                updateCameraInfo(frame);
+                if (m_waitBoot && frame.byte(0, 0) == 1) {
+                    m_waitBoot = false;
+                    requestCameraInfo();
+                    requestImageConfiguration();
+                }
+                break;
+            case Tsm::Command::LensPosition:
+                updateLensPosition(frame);
+                break;
+            case Tsm::Command::LensLimit:
+                updateLensLimit(frame);
+                break;
+            case Tsm::Command::ImageSettings1:
+            case Tsm::Command::ImageSettings2:
+                updateImageConfiguration(frame);
+                break;
+            default:
+                updateCameraInfo(frame);
+                break;
         }
-        //Camera에서 수신 CMD 간격 확인
-        // static QElapsedTimer rxTimer;
-        //
-        //     if (rxTimer.isValid()) {
-        //       const qint64 interval = rxTimer.restart();
-        //
-        //       ui->logTextEdit->appendPlainText(
-        //           QString("Lens RX interval: %1 ms / Zoom: %2")
-        //               .arg(interval)
-        //               .arg(frame.half(2, 0)));
-        //   } else {
-        //       rxTimer.start();
-        //
-        //       ui->logTextEdit->appendPlainText(
-        //           "First Lens Position response received.");
-        //   }
-
-        const quint8 zoomSpd = frame.byte(0, 0);
-        const quint8 focusSpd = frame.byte(0, 1);
-        const quint16 zoomPos = frame.half(2, 0);
-        const quint16 focusPos = frame.half(2, 1);
-
-        m_zoomPosEdit->setText(QString::number(zoomPos));
-        m_zoomSpdEdit->setText(QString::number(zoomSpd));
-        m_focusPosEdit->setText(QString::number(focusPos));
-        m_focusSpdEdit->setText(QString::number(focusSpd));
         // ui->logTextEdit->appendPlainText(
         //     QString("Lens RX: Zoom=%1, Speed=%2 / Focus=%3, Speed=%4").arg(zoomPos).arg(zoomSpd).arg(focusPos).arg(focusSpd));
     });
@@ -142,6 +136,15 @@ void MainWindow::setupConnections() {
         ui->buttonConnect->setText("Connect");
         ui->logTextEdit->appendPlainText("CMD disconnected.");
         resetCamInfo();
+
+        if (m_reConnect) {
+            m_reConnect = false;
+            QTimer::singleShot(5000, this, [this] {
+                if (!m_cmdService->isConnected()) {
+                    connectSelectedModel();
+                }
+            });
+        }
     });
     connect(m_cmdService, &CommandService::transportError, this, [this](const QString& error) {
         ui->logTextEdit->appendPlainText("CMD error: " + error);
@@ -162,46 +165,16 @@ void MainWindow::setupConnections() {
     connect(m_streamService, &StreamService::errorOccurred, this,
             [this](const QString& error) { ui->logTextEdit->appendPlainText("RTSP error: " + error); });
 
-
-    //*************************************************PTZ Button ****************************************************
-    const auto bindLensButton = [this](QPushButton* button, Tsm::LensAction action) {
-        button->setAutoRepeat(false);
-        connect(button, &QPushButton::pressed, this, [this, button, action] {
-            // A second overlapping press must not override an active movement.
-            if (!m_cmdService->isConnected() || m_activeLensButton)
-                return;
-            m_activeLensButton = button;
-            if (!m_cmdService->sendPacket(Tsm::lensControl(action, 2, 2))) {
-                m_activeLensButton = nullptr;
-                return;
-            }
-            ui->logTextEdit->appendPlainText(button->text() + ": TX queued (CMD 0x0201)");
-        });
-        connect(button, &QPushButton::released, this, [this, button, action] {
-            if (m_activeLensButton != button) return;
-            if (action == Tsm::LensAction::Autofocus) {
-                m_activeLensButton = nullptr;
-                return;
-            }
-            stopLens();
-        });
-    };
-    bindLensButton(m_buttonZoomIn, Tsm::LensAction::ZoomNarrow);
-    bindLensButton(m_buttonZoomOut, Tsm::LensAction::ZoomWide);
-    bindLensButton(m_buttonFocusFar, Tsm::LensAction::FocusFar);
-    bindLensButton(m_buttonFocusNear, Tsm::LensAction::FocusNear);
-    bindLensButton(m_buttonAutoFocus, Tsm::LensAction::Autofocus);
-
     //*************************************************Camera Function *************************************************
+    lensFunctionControl();
     camFunctionControl();
 }
 
 void MainWindow::stopLens() {
-    if (!m_activeLensButton)
-        return;
+    if (!m_activeLensButton) return;
     m_activeLensButton = nullptr;
     if (m_cmdService && m_cmdService->isConnected()) {
-        if (m_cmdService->sendPacket(Tsm::lensControl(Tsm::LensAction::Stop, 2, 2)))
+        if (m_cmdService->sendPacket(Tsm::lensControl(Tsm::LensAction::Stop, m_zoomSpd, m_focusSpd)))
             ui->logTextEdit->appendPlainText("Lens Stop: TX queued (CMD 0x0201)");
     }
 }
@@ -214,8 +187,7 @@ void MainWindow::connectSelectedModel() {
         return;
     }
     const auto item = m_models.constFind(ui->combo_Model->currentData().toString());
-    if (item == m_models.constEnd())
-        return;
+    if (item == m_models.constEnd()) return;
     const ModelConfig& model = item.value();
     const QString ip = ui->edit_IP->text().trimmed();
     const QString method = model.transMeth.trimmed().toLower();
@@ -241,10 +213,8 @@ void MainWindow::connectSelectedModel() {
     ui->buttonConnect->setEnabled(false);
     ui->logTextEdit->appendPlainText("Connecting RTSP and CMD via " + method + "...");
     m_streamService->play(url);
-    if (method == "serial")
-        m_cmdService->connectSerial(comPort);
-    else
-        m_cmdService->connectTcp(ip, static_cast<quint16>(port));
+    if (method == "serial") m_cmdService->connectSerial(comPort);
+    else m_cmdService->connectTcp(ip, static_cast<quint16>(port));
 }
 
 void MainWindow::showSelectedModel() {
