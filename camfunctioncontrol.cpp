@@ -40,7 +40,7 @@ void MainWindow::lensFunctionControl() {
             }
         });
     };
-    bindLensButton(m_BntZoomIn, Tsm::LensAction::ZoomNarrow);
+    bindLensButton(m_BtnZoomIn, Tsm::LensAction::ZoomNarrow);
     bindLensButton(m_BtnZoomOut, Tsm::LensAction::ZoomWide);
     bindLensButton(m_BtnFocusFar, Tsm::LensAction::FocusFar);
     bindLensButton(m_BtnFocusNear, Tsm::LensAction::FocusNear);
@@ -144,6 +144,10 @@ void MainWindow::camFunctionControl() {
     connect(m_BtnSave, &QPushButton::clicked, this, [this]() { saveCameraInfo(Tsm::SaveAction::Save); });
     connect(m_BtnReboot, &QPushButton::clicked, this, [this]() { saveCameraInfo(Tsm::SaveAction::Reboot); });
     connect(m_BtnInit, &QPushButton::clicked, this, [this]() { saveCameraInfo(Tsm::SaveAction::InitializeAndReboot); });
+
+    // Capture, Recording
+    connect(m_BtnSwCap, &QPushButton::clicked, this, &MainWindow::captureSoftware);
+    connect(m_BtnStreamCap, &QPushButton::clicked, this, &MainWindow::captureStream);
 }
 
 void MainWindow::sendImageConfiguration(QWidget* control, int input) {

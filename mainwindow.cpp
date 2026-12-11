@@ -5,6 +5,7 @@
 #include "streamService.h"
 #include "videoWidget.h"
 
+#include <QDir>
 #include <QWidget>
 #include <QLayout>
 #include <QLineEdit>
@@ -273,4 +274,33 @@ bool MainWindow::loadInitConfig() {
         ui->combo_Model->addItem(name, name);
     }
     return true;
+}
+
+void MainWindow::captureSoftware() {
+    const QString fileName = "SW_" + QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss_zzz") + ".png";
+    const QString path = QDir(m_paths.captureDir()).filePath(fileName);
+    const QPixmap img = grab();
+
+    if (img.isNull() || !img.save(path, "PNG")) {
+        QMessageBox::warning(this, tr("Capture"), tr("Failed to SW capture").arg(path));
+        return;
+    }
+    ui->logTextEdit->appendPlainText("SW capture saved" + path);
+}
+
+void MainWindow::captureStream() {
+    if (!m_videoWidget) return;
+    const QImage img = m_videoWidget->currentFrame();
+
+    if (img.isNull()) {
+        QMessageBox::information(this, tr("Capture"), tr("Capture fram is empty."));
+        return;
+    }
+    const QString fileName = "Stream_" + QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss_zzz") + ".png";
+    const QString path = QDir(m_paths.captureDir()).filePath(fileName);
+    if (!img.save(path, "PNG")) {
+        QMessageBox::warning(this, tr("Capture"), tr("Failed to Stream Capture").arg(path));
+        return;
+    }
+    ui->logTextEdit->appendPlainText("Stream capture saved" + path);
 }

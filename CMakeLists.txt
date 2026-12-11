@@ -15,29 +15,8 @@ set(CMAKE_AUTORCC ON)
 qt_add_executable(TestTool
         WIN32 MACOSX_BUNDLE
         main.cpp
-        mainwindow.cpp
-        mainwindow.h
-        mainwindow.ui
-        streamService.h
-        streamService.cpp
-        tsmProtocol.h
-        tsmProtocol.cpp
-        commandService.h
-        commandService.cpp
-        config.h
-        config.cpp
-        appPath.h
-        appPath.cpp
-        videoWidget.h
-        videoWidget.cpp
-        ffmpegDecoder.h
-        ffmpegDecoder.cpp
         assets/ptz-icons.qrc
-        mainwindow_ui.cpp
-        cameraInfo.cpp
-        camfunctioncontrol.cpp
-        customdesign.cpp
-        customdesign.h
+        streamRecorder.h
 )
 
 #QInfo 활성화
@@ -76,11 +55,69 @@ function(testtool_copy_ffmpeg target_name)
     )
 endfunction()
 
-target_sources(TestTool PRIVATE
+# ---------------------------------------------------------------------------
+# 공통 정적 라이브러리
+# 소스는 여기서 한 번만 컴파일하고, 앱과 테스트는 라이브러리를 링크만 합니다.
+# 새 .cpp 파일은 아래 라이브러리 중 알맞은 곳 한 군데에만 추가하세요.
+# ---------------------------------------------------------------------------
+
+# tsm_core: 프로토콜, 통신(TCP/Serial), 설정, 경로 (GUI 의존성 없음)
+qt_add_library(tsm_core STATIC
+        tsmProtocol.h
+        tsmProtocol.cpp
+        commandService.h
+        commandService.cpp
+        config.h
+        config.cpp
+        appPath.h
+        appPath.cpp
+)
+target_include_directories(tsm_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_features(tsm_core PUBLIC cxx_std_17)
+target_link_libraries(tsm_core PUBLIC
+        Qt6::Core
+        Qt6::Network
+        Qt6::SerialPort
+)
+if (WIN32)
+    # config.cpp uses the Windows CryptoAPI.
+    target_link_libraries(tsm_core PUBLIC crypt32)
+endif ()
+
+# tsm_video: FFmpeg 디코더, 스트림 서비스, 영상 위젯
+qt_add_library(tsm_video STATIC
         ffmpegDecoder.h
         ffmpegDecoder.cpp
+        streamService.h
+        streamService.cpp
         videoWidget.h
         videoWidget.cpp
+)
+target_include_directories(tsm_video PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_features(tsm_video PUBLIC cxx_std_17)
+target_link_libraries(tsm_video
+        PUBLIC Qt6::Core Qt6::Widgets
+        PRIVATE testtool_ffmpeg
+)
+
+# tsm_ui: MainWindow와 커스텀 위젯 (앱과 UI 테스트가 함께 사용)
+qt_add_library(tsm_ui STATIC
+        mainwindow.h
+        mainwindow.cpp
+        mainwindow.ui
+        mainwindow_ui.cpp
+        cameraInfo.cpp
+        camfunctioncontrol.cpp
+        customdesign.h
+        customdesign.cpp
+)
+target_include_directories(tsm_ui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_features(tsm_ui PUBLIC cxx_std_17)
+target_link_libraries(tsm_ui PUBLIC
+        tsm_core
+        tsm_video
+        Qt6::Widgets
+        Qt6::Svg
 )
 
 
@@ -92,21 +129,11 @@ target_sources(TestTool PRIVATE
 
 target_compile_features(TestTool PRIVATE cxx_std_17)
 
-target_link_libraries(TestTool
-        PRIVATE
-        Qt::Core
-        Qt::Widgets
-        Qt6::Svg
-        Qt6::Network
-        Qt6::SerialPort
-        testtool_ffmpeg
-)
+target_link_libraries(TestTool PRIVATE tsm_ui)
 
 # Deploy runtime dependencies beside the executable after linking on Windows.
 # Resolve paths from the selected Qt kit and compiler instead of this PC's paths.
 if (WIN32)
-    target_link_libraries(TestTool PRIVATE crypt32)
-
     get_filename_component(testtool_compiler_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
     add_custom_command(TARGET TestTool POST_BUILD
             COMMAND "${CMAKE_COMMAND}" -E env
@@ -131,35 +158,8 @@ if (TESTTOOL_BUILD_UI_TESTS AND WIN32)
     add_executable(tsm_lens_ui_tests
             assets/ptz-icons.qrc
             tests/lensUiTests.cpp
-            mainwindow.cpp
-            mainwindow.h
-            mainwindow.ui
-            config.cpp
-            config.h
-            appPath.cpp
-            appPath.h
-            streamService.cpp
-            streamService.h
-            mainwindow_ui.cpp
-            cameraInfo.cpp
-
-            ffmpegDecoder.cpp
-            ffmpegDecoder.h
-            videoWidget.cpp
-            videoWidget.h
-
-            commandService.cpp
-            commandService.h
-            tsmProtocol.cpp
-            tsmProtocol.h
     )
-    target_include_directories(tsm_lens_ui_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
-    target_compile_features(tsm_lens_ui_tests PRIVATE cxx_std_17)
-    target_link_libraries(tsm_lens_ui_tests PRIVATE
-            Qt6::Core Qt6::Widgets Qt6::Svg
-            Qt6::Network Qt6::SerialPort crypt32
-            testtool_ffmpeg
-    )
+    target_link_libraries(tsm_lens_ui_tests PRIVATE tsm_ui)
     # Isolate AppPaths' executable-relative data from the user's real settings.
     set_target_properties(tsm_lens_ui_tests PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/lens-ui-tests")
@@ -188,21 +188,9 @@ if (TESTTOOL_BUILD_PROTOCOL_TESTS)
 
     add_executable(tsm_protocol_tests
             tests/tsmProtocolTests.cpp
-            commandService.h
-            commandService.cpp
-            tsmProtocol.h
-            tsmProtocol.cpp
     )
 
-    target_include_directories(tsm_protocol_tests PRIVATE
-            "${CMAKE_CURRENT_SOURCE_DIR}"
-    )
-
-    target_link_libraries(tsm_protocol_tests PRIVATE
-            Qt6::Core Qt6::Network Qt6::SerialPort
-    )
-
-    target_compile_features(tsm_protocol_tests PRIVATE cxx_std_17)
+    target_link_libraries(tsm_protocol_tests PRIVATE tsm_core)
 
     add_test(NAME tsm_protocol_tests COMMAND tsm_protocol_tests)
     set_tests_properties(tsm_protocol_tests PROPERTIES TIMEOUT 15)

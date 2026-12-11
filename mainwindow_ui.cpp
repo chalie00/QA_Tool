@@ -51,7 +51,13 @@ QLabel* createLbl(QWidget* parent, const QString& text, const QString& name = QS
                   int row = -1, int col = -1, QGridLayout* grid = nullptr) {
     auto* label = new QLabel(text, parent);
     if (!name.isEmpty()) label->setObjectName(name);
-    if (size_w > 0 && size_h > 0) label->setFixedSize(size_w, size_h);
+    if (size_w > 0) {
+        label->setFixedWidth(qMax(size_w, label->sizeHint().width() + 8));
+    }
+
+    if (size_h > 0) {
+        label->setFixedHeight(size_h);
+    }
     label->setAlignment(Qt::AlignCenter);
     if (grid && row >= 0 && col >= 0) grid->addWidget(label, row, col);
 
@@ -143,22 +149,22 @@ void MainWindow::camConnect_Init() {
 QFrame* MainWindow::ptzUI_Init() {
     // PTZ UI
     auto* group = ui->lensControlGroup;
-    ptzPanel = new QWidget(group);
-    ptzPanel->setObjectName("ptzPanel");
-    auto* grid = new QGridLayout(ptzPanel);
+    m_ptzPanel = new QWidget(group);
+    m_ptzPanel->setObjectName("ptzPanel");
+    auto* grid = new QGridLayout(m_ptzPanel);
     grid->setContentsMargins(0, 0, 0, 0);
     grid->setSpacing(2);
 
-    createBtn(ptzPanel, ":/icons/up.svg", {}, 48, 48, 32, 32, 0, 1, grid);
-    createBtn(ptzPanel, ":/icons/down.svg", {}, 48, 48, 32, 32, 2, 1, grid);
-    createBtn(ptzPanel, ":/icons/left.svg", {}, 48, 48, 32, 32, 1, 0, grid);
-    createBtn(ptzPanel, ":/icons/right.svg", {}, 48, 48, 32, 32, 1, 2, grid);
-    m_BtnAutoFocus = createBtn(ptzPanel, ":/icons/auto-focus.svg", {}, 48, 48, 32, 32, 1, 1, grid);
+    createBtn(m_ptzPanel, ":/icons/up.svg", {}, 48, 48, 32, 32, 0, 1, grid);
+    createBtn(m_ptzPanel, ":/icons/down.svg", {}, 48, 48, 32, 32, 2, 1, grid);
+    createBtn(m_ptzPanel, ":/icons/left.svg", {}, 48, 48, 32, 32, 1, 0, grid);
+    createBtn(m_ptzPanel, ":/icons/right.svg", {}, 48, 48, 32, 32, 1, 2, grid);
+    m_BtnAutoFocus = createBtn(m_ptzPanel, ":/icons/auto-focus.svg", {}, 48, 48, 32, 32, 1, 1, grid);
 
-    ptzPanel->setFixedSize(grid->sizeHint());
+    m_ptzPanel->setFixedSize(grid->sizeHint());
 
     // Zoom
-    m_BntZoomIn = createBtn(group, ":/icons/zoom-in.svg", "btnZoomIn");
+    m_BtnZoomIn = createBtn(group, ":/icons/zoom-in.svg", "btnZoomIn");
     m_BtnZoomOut = createBtn(group, ":/icons/zoom-out.svg", "btnZoomOut");
     m_BtnFocusFar = createBtn(group, ":/icons/focus-far.svg", "btnFocusFar");
     m_BtnFocusNear = createBtn(group, ":/icons/focus-near.svg", "btnFocusNear");
@@ -171,15 +177,15 @@ QFrame* MainWindow::ptzUI_Init() {
     ptzLayout->setContentsMargins(3, 3, 3, 3);
     ptzLayout->setSpacing(ptzUISpace);
 
-    const int buttonWidth = (ptzPanel->width() - ptzUISpace) / 2;
+    const int buttonWidth = (m_ptzPanel->width() - ptzUISpace) / 2;
 
-    for (auto* button : {m_BntZoomIn, m_BtnZoomOut, m_BtnFocusFar, m_BtnFocusNear}) {
+    for (auto* button : {m_BtnZoomIn, m_BtnZoomOut, m_BtnFocusFar, m_BtnFocusNear}) {
         button->setFixedSize(buttonWidth, zfHeight);
         button->setIconSize(QSize(24, 24));
     }
 
-    ptzLayout->addWidget(ptzPanel, 0, 0, 1, 2);
-    ptzLayout->addWidget(m_BntZoomIn, 1, 0);
+    ptzLayout->addWidget(m_ptzPanel, 0, 0, 1, 2);
+    ptzLayout->addWidget(m_BtnZoomIn, 1, 0);
     ptzLayout->addWidget(m_BtnZoomOut, 1, 1);
     ptzLayout->addWidget(m_BtnFocusFar, 2, 0);
     ptzLayout->addWidget(m_BtnFocusNear, 2, 1);
@@ -202,7 +208,7 @@ QWidget* MainWindow::lensDetailCtrl_Init(QWidget* parent) {
 
     // 1. POS/SPD 영역
     auto* infoBase = new QWidget(detailBase);
-    infoBase->setFixedHeight(ptzPanel->height());
+    infoBase->setFixedHeight(m_ptzPanel->height());
 
     auto* detailsGrid = new QGridLayout(infoBase);
     detailsGrid->setContentsMargins(0, 0, 0, 0);
@@ -231,10 +237,10 @@ QWidget* MainWindow::lensDetailCtrl_Init(QWidget* parent) {
     m_dzoomEdit->setReadOnly(true);
     m_dzoomEdit->setAlignment(Qt::AlignCenter);
 
-    m_BtnDZoomIn->setFixedSize(m_BntZoomIn->size());
+    m_BtnDZoomIn->setFixedSize(m_BtnZoomIn->size());
     m_BtnDZoomOut->setFixedSize(m_BtnZoomOut->size());
 
-    m_BtnDZoomIn->setIconSize(m_BntZoomIn->iconSize());
+    m_BtnDZoomIn->setIconSize(m_BtnZoomIn->iconSize());
     m_BtnDZoomOut->setIconSize(m_BtnZoomOut->iconSize());
 
     auto* digitalZoomLayout = new QHBoxLayout;
@@ -323,35 +329,38 @@ QWidget* MainWindow::camFunc_Init(QWidget* parent) {
     m_3DNRSlider = createSlider(funcBase, "3DNRSlider", 0, 10, 100, 5, 4, grid);
 
     // Refresh, Save, Reboot, Init
-    m_BtnRefresh = new QPushButton("Refresh", funcBase);
-    m_BtnRefresh->setObjectName("refreshBtn");
-    m_BtnRefresh->setFixedSize(80, 24);
-    m_BtnSave = new QPushButton("Save", funcBase);
-    m_BtnSave->setObjectName("saveBtn");
-    m_BtnSave->setFixedSize(80, 24);
-    m_BtnReboot = new QPushButton("Rebooting", funcBase);
-    m_BtnReboot->setObjectName("rebootingBtn");
-    m_BtnReboot->setFixedSize(80, 24);
-    m_BtnInit = new QPushButton("Init", funcBase);
-    m_BtnInit->setObjectName("initBtn");
-    m_BtnInit->setFixedSize(80, 24);
+    const auto geneOtherBtn = [funcBase](const QString& text, const QString& objName) {
+        auto* btn = new QPushButton(text, funcBase);
+        btn->setObjectName(objName);
+        btn->setFixedSize(80, 24);
+        return btn;
+    };
+    m_BtnRefresh = geneOtherBtn("Refresh", "refreshBtn");
+    m_BtnSave = geneOtherBtn("Save", "saveBtn");
+    m_BtnReboot = geneOtherBtn("Reset", "rebootingBtn");
+    m_BtnInit = geneOtherBtn("Init", "initBtn");
+    m_BtnSwCap = geneOtherBtn("SW. Cap", "swCapBtn");
+    m_BtnStreamCap = geneOtherBtn("Str. Cap", "streamCapBtn");
+    m_BtnRecording = geneOtherBtn("Recording", "recordBtn");
 
     auto* refreshSaveLayout = new QGridLayout;
     refreshSaveLayout->setContentsMargins(0, 0, 0, 0);
     refreshSaveLayout->setSpacing(2);
-    refreshSaveLayout->setVerticalSpacing(2);
 
     refreshSaveLayout->addWidget(m_BtnRefresh, 0, 0);
     refreshSaveLayout->addWidget(m_BtnSave, 0, 1);
     refreshSaveLayout->addWidget(m_BtnReboot, 1, 0);
     refreshSaveLayout->addWidget(m_BtnInit, 1, 1);
+    refreshSaveLayout->addWidget(m_BtnSwCap, 2, 0);
+    refreshSaveLayout->addWidget(m_BtnStreamCap, 2, 1);
+    refreshSaveLayout->addWidget(m_BtnRecording, 3, 0);
 
     grid->addWidget(m_calMode, 0, 1);
     grid->addWidget(m_colorMode, 1, 1);
     grid->addWidget(m_mirrorBtn, 2, 1);
     grid->addWidget(m_flipBtn, 3, 1);
     grid->addWidget(m_disBtn, 4, 1);
-    grid->addLayout(refreshSaveLayout, 6, 4);
+    grid->addLayout(refreshSaveLayout, 1, 6, 4, 1, Qt::AlignTop);
 
     return funcBase;
 }

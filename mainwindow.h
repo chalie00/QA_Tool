@@ -52,8 +52,8 @@ private:
 
     QPushButton* m_activeLensButton = nullptr;
 
-    QWidget* ptzPanel = nullptr;
-    QPushButton* m_BntZoomIn = nullptr;
+    QWidget* m_ptzPanel = nullptr;
+    QPushButton* m_BtnZoomIn = nullptr;
     QPushButton* m_BtnZoomOut = nullptr;
     QPushButton* m_BtnFocusFar = nullptr;
     QPushButton* m_BtnFocusNear = nullptr;
@@ -65,6 +65,9 @@ private:
     QPushButton* m_BtnRefresh = nullptr;
     QPushButton* m_BtnReboot = nullptr;
     QPushButton* m_BtnInit = nullptr;
+    QPushButton* m_BtnSwCap = nullptr;
+    QPushButton* m_BtnStreamCap = nullptr;
+    QPushButton* m_BtnRecording = nullptr;
 
     QLineEdit* m_zoomPosEdit = nullptr;
     QLineEdit* m_zoomSpdEdit = nullptr;
@@ -137,5 +140,8 @@ private:
     void lensFunctionControl();
     void camFunctionControl();
     void sendImageConfiguration(QWidget* control, int index);
+
+    void captureSoftware();
+    void captureStream();
 };
 #endif  // MAINWINDOW_H
