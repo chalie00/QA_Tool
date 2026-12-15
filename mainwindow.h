@@ -25,6 +25,7 @@ class QFrame;
 class QComboBox;
 class QAbstractButton;
 class QSlider;
+class QResizeEvent;
 
 namespace Tsm {
 struct Frame;
@@ -39,9 +40,13 @@ public:
 
 protected:
     bool event(QEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
 
 private:
     Ui::MainWindow* ui;
+    void updateCameraPanelVisibility();
+    // UI 생성이 완료된 뒤에만 크기를 검사
+    bool m_responsiveUiReady = false;
 
     AppPaths m_paths;
     QMap<QString, ModelConfig> m_models;
@@ -112,6 +117,10 @@ private:
     // D-Zoom Value
     int m_digitalZoom = 10;
 
+    // Recording
+    bool m_recordingRequested = false;
+    bool m_recordingStopping = false;
+
     QFrame* ptzUI_Init();
 
     void mainLayout_Init();
@@ -121,12 +130,18 @@ private:
     void camCtrlLayout_Init();
     QWidget* camFunc_Init(QWidget* parent);
 
-    bool loadInitConfig();
     void saveSelectedModel();
-    void showSelectedModel();
-    void connectSelectedModel();
+
     void setupConnections();
     void stopLens();
+    void connectSelectedModel();
+    void showSelectedModel();
+    bool loadInitConfig();
+    void captureSoftware();
+    void captureStream();
+    void toggleRecording();
+    void initStreaming();
+    void updateMinMaxWinSize();
 
     void resetCamInfo();
     void requestCameraInfo();
@@ -140,8 +155,5 @@ private:
     void lensFunctionControl();
     void camFunctionControl();
     void sendImageConfiguration(QWidget* control, int index);
-
-    void captureSoftware();
-    void captureStream();
 };
 #endif  // MAINWINDOW_H

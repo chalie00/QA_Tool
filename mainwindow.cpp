@@ -5,7 +5,6 @@
 #include "streamService.h"
 #include "videoWidget.h"
 
-#include <QDir>
 #include <QWidget>
 #include <QLayout>
 #include <QLineEdit>
@@ -20,6 +19,10 @@
 #include <QEvent>
 #include <QPushButton>
 #include <QTimer>
+#include <QDateTime>
+#include <QDir>
+#include <QUuid>
+#include <QResizeEvent>
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWindow) {
     ui->setupUi(this);
@@ -32,19 +35,14 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     }
 
     allUI_Init();
-
-    // TODO Implement a module for RTSP pre-configuration
-    auto* videoLayout = new QVBoxLayout(ui->frameVideo);
-    videoLayout->setContentsMargins(0, 0, 0, 0);
-
-    m_videoWidget = new VideoWidget(ui->frameVideo);
-    videoLayout->addWidget(m_videoWidget);
-
-    m_streamService = new StreamService(this);
-    m_streamService->setVideoOut(m_videoWidget);
-    m_cmdService = new CommandService(this);
-
+    initStreaming();
     setupConnections();
+
+    updateMinMaxWinSize();
+
+    m_responsiveUiReady = true;
+    // 초기 레이아웃 배치가 끝난 뒤 한 번 검사
+    QTimer::singleShot(0, this, &MainWindow::updateCameraPanelVisibility);
 
     // Load Json
     if (!loadInitConfig()) {
@@ -69,6 +67,43 @@ bool MainWindow::event(QEvent* event) {
     }
     return QMainWindow::event(event);
 }
+void MainWindow::resizeEvent(QResizeEvent* event) {
+    QMainWindow::resizeEvent(event);
+    if (!m_responsiveUiReady) return;
+    // 크기 변경에 따른 레이아웃 배치가 반영된 뒤 검사
+    QTimer::singleShot(0, this, &MainWindow::updateCameraPanelVisibility);
+}
+
+void MainWindow::updateCameraPanelVisibility() {
+    if (!m_responsiveUiReady) return;
+
+    constexpr int safetyMargin = 12;
+    constexpr int restoreMargin = 24;
+    const bool currentlyShown = !ui->rightPanel->isHidden();
+
+    // 숨겨진 패널을 다시 표시할 때는 추가 여유 확보
+    const int margin = safetyMargin + (currentlyShown ? 0 : restoreMargin);
+    // 레이아웃 여백
+    const QMargins leftMargins = ui->verticalLayout->contentsMargins();
+    const QMargins outerMargins = ui->horizontalLayout->contentsMargins();
+    // 영상과 하단 UI를 표시하는 데 필요한 왼쪽 최소 폭
+    const int leftWidth = qMax(ui->horizontalLayout_8->minimumSize().width(), ui->frameVideo->minimumWidth()) +
+                          leftMargins.left() + leftMargins.right();
+    // 오른쪽 패널의 최소 폭과 높이를 한 번에 계산
+    const QSize rightMinimum = ui->rightPanel->minimumSizeHint().expandedTo(ui->rightPanel->minimumSize());
+    // 오른쪽 패널까지 표시하는 데 필요한 전체 크기
+    const QSize requiredSize(leftWidth + rightMinimum.width() + qMax(0, ui->horizontalLayout->spacing()) + outerMargins.left() +
+                                 outerMargins.right() + margin,
+                             rightMinimum.height() + outerMargins.top() + outerMargins.bottom() + margin);
+
+    const QSize availableSize = ui->centralwidget->contentsRect().size();
+    const bool shouldShow = availableSize.width() >= requiredSize.width() && availableSize.height() >= requiredSize.height();
+
+    // 표시 상태가 달라질 때만 변경
+    if (shouldShow != currentlyShown) {
+        ui->rightPanel->setVisible(shouldShow);
+    }
+}
 
 void MainWindow::setupConnections() {
     connect(ui->combo_Model, &QComboBox::activated, this, [this](int) { showSelectedModel(); });
@@ -79,6 +114,30 @@ void MainWindow::setupConnections() {
         ui->cameraInfoGroup->setVisible(expanded);
         ui->buttonToggleCameraInfo->setText(expanded ? tr("Hide Camera Data ▼") : tr("Show Camera Data ▲"));
     });
+
+    //*************************************************Recording****************************************************
+    connect(m_streamService, &StreamService::recordingStarted, this, [this](const QString& path) {
+        if (!m_recordingStopping) m_BtnRecording->setText("Stop REC");
+
+        ui->logTextEdit->appendPlainText("Recording started: " + path);
+    });
+
+    connect(m_streamService, &StreamService::recordingFinished, this,
+            [this](const QString& path, bool saved, const QString& error) {
+                m_recordingRequested = false;
+                m_recordingStopping = false;
+
+                m_BtnRecording->setText("Recording");
+                m_BtnRecording->setEnabled(true);
+
+                if (!error.isEmpty()) {
+                    ui->logTextEdit->appendPlainText("Recording error: " + error + "\nOutput path: " + path);
+                } else if (saved) {
+                    ui->logTextEdit->appendPlainText("Recording saved: " + path);
+                } else {
+                    ui->logTextEdit->appendPlainText("Recording cancelled before the first keyframe.");
+                }
+            });
 
     //*************************************************CommandService****************************************************
     connect(m_cmdService, &CommandService::connected, this, [this] {
@@ -276,31 +335,61 @@ bool MainWindow::loadInitConfig() {
     return true;
 }
 
-void MainWindow::captureSoftware() {
-    const QString fileName = "SW_" + QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss_zzz") + ".png";
-    const QString path = QDir(m_paths.captureDir()).filePath(fileName);
-    const QPixmap img = grab();
+void MainWindow::toggleRecording() {
+    if (!m_streamService || m_recordingStopping) return;
 
-    if (img.isNull() || !img.save(path, "PNG")) {
-        QMessageBox::warning(this, tr("Capture"), tr("Failed to SW capture").arg(path));
+    if (m_recordingRequested) {
+        m_recordingStopping = true;
+
+        m_BtnRecording->setText("Saving...");
+        m_BtnRecording->setEnabled(false);
+
+        m_streamService->stopRecording();
         return;
     }
-    ui->logTextEdit->appendPlainText("SW capture saved" + path);
+
+    const QString fileName = "REC_" + QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss_zzz") + "_" +
+                             QUuid::createUuid().toString(QUuid::WithoutBraces).left(8) + ".mkv";
+
+    const QString path = QDir(m_paths.recDir()).filePath(fileName);
+
+    if (!m_streamService->startRecording(path)) {
+        QMessageBox::information(this, tr("Recording"), tr("영상이 준비되지 않았거나 녹화 종료 처리 중입니다."));
+        return;
+    }
+
+    m_recordingRequested = true;
+    m_BtnRecording->setText("Cancel REC");
 }
 
-void MainWindow::captureStream() {
-    if (!m_videoWidget) return;
-    const QImage img = m_videoWidget->currentFrame();
+void MainWindow::initStreaming() {
+    // 영상 표시 영역
+    auto* videoLayout = new QVBoxLayout(ui->frameVideo);
+    videoLayout->setContentsMargins(0, 0, 0, 0);
+    videoLayout->setSpacing(0);
 
-    if (img.isNull()) {
-        QMessageBox::information(this, tr("Capture"), tr("Capture fram is empty."));
-        return;
+    m_videoWidget = new VideoWidget(ui->frameVideo);
+    videoLayout->addWidget(m_videoWidget);
+
+    // 영상 수신 서비스
+    m_streamService = new StreamService(this);
+    m_streamService->setVideoOut(m_videoWidget);
+
+    // 카메라 명령 통신 서비스
+    m_cmdService = new CommandService(this);
+}
+
+void MainWindow::updateMinMaxWinSize() {
+    if (QLayout* mainLayout = layout()) {
+        mainLayout->activate();
     }
-    const QString fileName = "Stream_" + QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss_zzz") + ".png";
-    const QString path = QDir(m_paths.captureDir()).filePath(fileName);
-    if (!img.save(path, "PNG")) {
-        QMessageBox::warning(this, tr("Capture"), tr("Failed to Stream Capture").arg(path));
-        return;
-    }
-    ui->logTextEdit->appendPlainText("Stream capture saved" + path);
+
+    // 영상과 하단 UI가 요구하는 왼쪽 최소 크기
+    const QSize leftMinimum = ui->leftPanel->minimumSizeHint().expandedTo(ui->leftPanel->minimumSize());
+    const QMargins margins = ui->horizontalLayout->contentsMargins();
+    // 메뉴·상태 표시줄 등 중앙 영역 바깥의 높이
+    const int extraHeight = qMax(0, minimumSizeHint().height() - ui->centralwidget->minimumSizeHint().height());
+    const QSize extraSize(margins.left() + margins.right(), margins.top() + margins.bottom() + extraHeight);
+    // 오른쪽 패널은 자동으로 숨길 수 있으므로 제외
+    setMinimumSize(leftMinimum + extraSize);
 }

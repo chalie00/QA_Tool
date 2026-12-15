@@ -6,11 +6,9 @@
 StreamService::StreamService(QObject* parent) : QObject(parent) {
     m_displayTimer.setInterval(16);
     connect(&m_displayTimer, &QTimer::timeout, this, [this] {
-        if (!m_videoWidget || !m_decoder)
-            return;
+        if (!m_videoWidget || !m_decoder) return;
         const QImage img = m_decoder->getLastImg();
-        if (!img.isNull())
-            m_videoWidget->setFrame(img);
+        if (!img.isNull()) m_videoWidget->setFrame(img);
     });
 }
 StreamService::~StreamService() {
@@ -47,20 +45,37 @@ void StreamService::play(const QUrl& url) {
     connect(
         decoder, &FfmpegDecoder::errorOcc, this,
         [this, decoder](const QString& message) {
-            if (m_decoder.data() == decoder)
-                emit errorOccurred(message);
+            if (m_decoder.data() == decoder) emit errorOccurred(message);
         },
         Qt::QueuedConnection);
 
-    connect(decoder, &QThread::finished, this, [this, decoder] {
-       m_decoders.removeOne(decoder);
+    connect(
+        decoder, &QThread::finished, this,
+        [this, decoder] {
+            m_decoders.removeOne(decoder);
 
-        if (m_decoder.data() == decoder) {
-            m_displayTimer.stop();
-            m_decoder = nullptr;
-        }
-        decoder->deleteLater();
-    }, Qt::QueuedConnection);
+            if (m_decoder.data() == decoder) {
+                m_displayTimer.stop();
+                m_decoder = nullptr;
+            }
+            decoder->deleteLater();
+        },
+        Qt::QueuedConnection);
+
+    connect(
+        decoder, &FfmpegDecoder::recordingStarted, this,
+        [this, decoder](const QString& path) {
+            if (m_recordingDecoder.data() == decoder) emit recordingStarted(path);
+        },
+        Qt::QueuedConnection);
+    connect(
+        decoder, &FfmpegDecoder::recordingFinished, this,
+        [this, decoder](const QString& path, bool saved, const QString& error) {
+            if (m_recordingDecoder.data() != decoder) return;
+            m_recordingDecoder = nullptr;
+            emit recordingFinished(path, saved, error);
+        },
+        Qt::QueuedConnection);
 
     m_displayTimer.start();
     decoder->start();
@@ -74,4 +89,14 @@ void StreamService::stop() {
         decoder->requestStop();
     }
     if (m_videoWidget) m_videoWidget->clearFrame();
+}
+bool StreamService::startRecording(const QString& path) {
+    if (!m_decoder || m_recordingDecoder) return false;
+    if (!m_decoder->requestRecordingStart(path)) return false;
+    m_recordingDecoder = m_decoder;
+    return true;
+}
+
+void StreamService::stopRecording() {
+    if (m_recordingDecoder) m_recordingDecoder->requestStop();
 }

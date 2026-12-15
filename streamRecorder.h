@@ -1,7 +1,6 @@
 #pragma once
 
-#include "Lib/FFmpeg/FFmpeg-release-7.1/msvc/ffmpeg-lgpl/include/libavcodec/codec_par.h"
-#include "Lib/FFmpeg/FFmpeg-release-7.1/msvc/ffmpeg-lgpl/include/libavutil/rational.h"
+#include "ffmpegDecoder.h"
 
 #include <QMutex>
 #include <QString>
@@ -24,10 +23,8 @@ public:
 
     // Decoder Thread에서 호출
     bool begin(const QString& path, const AVCodecParameters* parameters, AVRational inputTimeBase, QString* error);
-
     // 패킷을 복제하여 큐에 넣는다. 원래 패킷의 소유권은 가져오지 않는다.
     bool enqueue(const AVPacket* packet);
-
     // 새피킷 접수를 중단하며, 이미 접수된 패킷은 저장한 뒤 종료
     void finish();
 
@@ -46,7 +43,7 @@ private:
 
     QMutex m_mutex;
     QWaitCondition m_available;
-    std::deque<AVPacket> m_queue;
+    std::deque<AVPacket*> m_queue;
 
     qint64 m_queueBytes = 0;
     bool m_accepting = false;

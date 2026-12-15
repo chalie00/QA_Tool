@@ -15,22 +15,25 @@
 class FfmpegDecoder;
 class VideoWidget;
 
-
-class StreamService : public QObject
-{
+class StreamService : public QObject {
     Q_OBJECT
 
 public:
-    explicit StreamService(QObject *parent = nullptr);
+    explicit StreamService(QObject* parent = nullptr);
     ~StreamService() override;
 
-    void setVideoOut(VideoWidget *videoWidget);
+    void setVideoOut(VideoWidget* videoWidget);
 
-    void play(const QUrl &url);
+    void play(const QUrl& url);
     void stop();
 
+    bool startRecording(const QString& path);
+    void stopRecording();
+
 signals:
-    void errorOccurred(const QString &message);
+    void errorOccurred(const QString& message);
+    void recordingStarted(const QString& path);
+    void recordingFinished(const QString& path, bool saved, const QString& error);
 
 private:
     QPointer<VideoWidget> m_videoWidget;
@@ -39,6 +42,7 @@ private:
     QList<FfmpegDecoder*> m_decoders;
     QTimer m_displayTimer;
 
+    QPointer<FfmpegDecoder> m_recordingDecoder;
 };
 
-#endif // STREAMSERVICE_H
+#endif  // STREAMSERVICE_H

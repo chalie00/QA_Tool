@@ -1,10 +1,13 @@
 #include "ffmpegDecoder.h"
+#include "streamRecorder.h"
 
 #include <QByteArray>
 #include <QDebug>
+#include <QMutexLocker>
 
 #include <cerrno>
 #include <chrono>
+#include <filesystem>
 #include <utility>
 
 extern "C" {
@@ -42,21 +45,55 @@ QImage FfmpegDecoder::getLastImg() {
     return result;
 }
 
+// Recoder
+bool FfmpegDecoder::requestRecordingStart(const QString& path) {
+    QMutexLocker locker(&m_recordingMutex);
+    if (!m_recordingAvailable || m_recordingBusy || m_stopRequest.load() || path.isEmpty()) return false;
+
+    m_recordingStartPath = path;
+    m_recordingStopRequested = false;
+    m_recordingBusy = true;
+
+    return true;
+}
+
+void FfmpegDecoder::requestRecordingStop() {
+    QMutexLocker locker(&m_recordingMutex);
+
+    if (m_recordingBusy) {
+        m_recordingStopRequested = true;
+    }
+}
+
 void FfmpegDecoder::run() {
-    if (m_stopRequest.load())
-        return;
+    if (m_stopRequest.load()) return;
 
     static const int newworkResult = avformat_network_init();
     if (newworkResult < 0) {
         emit errorOcc(ffmpegErr("Network init", newworkResult));
         return;
     }
+
+    // Recorder Obj 추가
+    StreamRecoder recorder;
+    connect(&recorder, &StreamRecoder::recordingStarted, this, &FfmpegDecoder::recordingStarted, Qt::DirectConnection);
+    connect(
+        &recorder, &StreamRecoder::recordingFinished, this,
+        [this](const QString& path, bool saved, const QString error) {
+            {
+                QMutexLocker locker(&m_frameMutex);
+                m_recordingBusy = false;
+            }
+            emit recordingFinished(path, saved, error);
+        },
+        Qt::DirectConnection);
+
     // 입력 연결과 스트림 정보 관리
     AVFormatContext* format = nullptr;
     // 현재 연결의 디코딩 상태 관리
     AVCodecContext* codec = nullptr;
     // 디코더에 입력할 압축 데이터
-    AVPacket* packet;
+    AVPacket* packet = nullptr;
     // 디코딩이 끝난 영상 데이터
     AVFrame* frame = nullptr;
     // 픽셀 형식 변환 관리
@@ -64,8 +101,7 @@ void FfmpegDecoder::run() {
 
     const QString err = [&]() -> QString {
         format = avformat_alloc_context();
-        if (!format)
-            return QStringLiteral("Cannot allocate format context");
+        if (!format) return QStringLiteral("Cannot allocate format context");
         format->interrupt_callback.callback = interruptCall;
         format->interrupt_callback.opaque = this;
 
@@ -82,38 +118,35 @@ void FfmpegDecoder::run() {
 
         int result = avformat_open_input(&format, addr.constData(), nullptr, &options);
         av_dict_free(&options);
-        if (result < 0)
-            return ffmpegErr("Open RTSP", result);
+        if (result < 0) return ffmpegErr("Open RTSP", result);
         setDeadline(5000);
 
         // 코덱 종류, 영상 크기, 픽셀 형식, 스트림 구성 확인
         result = avformat_find_stream_info(format, nullptr);
-        if (result < 0)
-            return ffmpegErr("Find stream information", result);
+        if (result < 0) return ffmpegErr("Find stream information", result);
 
         // 디코더 구현에 대한 정보
         const AVCodec* decoder = nullptr;
         const int videoStream = av_find_best_stream(format, AVMEDIA_TYPE_VIDEO, -1, -1, &decoder, 0);
-        if (videoStream < 0)
-            return ffmpegErr("Find video stream", videoStream);
+        if (videoStream < 0) return ffmpegErr("Find video stream", videoStream);
 
         // 현재 세션에서 사용하는 디코딩 상태
         codec = avcodec_alloc_context3(decoder);
-        if (!codec)
-            return QStringLiteral("Cannot allocate codec context");
+        if (!codec) return QStringLiteral("Cannot allocate codec context");
 
         result = avcodec_parameters_to_context(codec, format->streams[videoStream]->codecpar);
-        if (result < 0)
-            return ffmpegErr("Copy codec parameters", result);
+        if (result < 0) return ffmpegErr("Copy codec parameters", result);
 
         codec->thread_count = 1;
         result = avcodec_open2(codec, decoder, nullptr);
+        if (result < 0) {
+            return ffmpegErr("Open video decoder", result);
+        }
 
         packet = av_packet_alloc();
         frame = av_frame_alloc();
 
-        if (!packet || !frame)
-            return QStringLiteral("Cannot allocate packet or frame");
+        if (!packet || !frame) return QStringLiteral("Cannot allocate packet or frame");
 
         // 디코더가 내보낼 수 있는 프레임을 받음
         const auto revFramse = [&]() -> int {
@@ -122,8 +155,7 @@ void FfmpegDecoder::run() {
                 if (revResult == AVERROR(EAGAIN) || revResult == AVERROR_EOF) {
                     return 0;
                 }
-                if (revResult < 0)
-                    return revResult;
+                if (revResult < 0) return revResult;
 
                 if (frame->width <= 0 || frame->height <= 0 || frame->format < 0) {
                     av_frame_unref(frame);
@@ -168,16 +200,14 @@ void FfmpegDecoder::run() {
 
                 AVColorRange range = frame->color_range;
 
-                if (range == AVCOL_RANGE_UNSPECIFIED)
-                    range = codec->color_range;
+                if (range == AVCOL_RANGE_UNSPECIFIED) range = codec->color_range;
 
                 const int srcFullRange = range == AVCOL_RANGE_JPEG ? 1 : range == AVCOL_RANGE_MPEG ? 0 : legacyFullRange ? 1 : 0;
 
                 // 색상 변환 행렬 선택
                 AVColorSpace colorspace = frame->colorspace;
 
-                if (colorspace == AVCOL_SPC_UNSPECIFIED)
-                    colorspace = codec->colorspace;
+                if (colorspace == AVCOL_SPC_UNSPECIFIED) colorspace = codec->colorspace;
 
                 int matrix = SWS_CS_DEFAULT;
 
@@ -227,8 +257,7 @@ void FfmpegDecoder::run() {
 
                 av_frame_unref(frame);
 
-                if (row < 0)
-                    return AVERROR_INVALIDDATA;
+                if (row < 0) return AVERROR_INVALIDDATA;
                 {
                     QMutexLocker locker(&m_frameMutex);
                     m_lastFrame = std::move(img);
@@ -237,19 +266,59 @@ void FfmpegDecoder::run() {
             return 0;
         };
 
+        {
+            QMutexLocker locker(&m_recordingMutex);
+            m_recordingAvailable = true;
+        }
+
         while (!m_stopRequest.load()) {
+            // 녹화 요청 가져오기
+            QString startPath;
+            bool stopRecording = false;
+            {
+                QMutexLocker locker(&m_recordingMutex);
+                // 보관된 시작 경로를 가져오고 요청 변수 삭제
+                startPath.swap(m_recordingStartPath);
+                stopRecording = m_recordingStopRequested;
+                m_recordingStopRequested = false;
+            }
+            // 녹화 시작 요청 처리
+            if (!startPath.isEmpty()) {
+                if (!stopRecording) {
+                    // 시작 요청 처리 전 정지 요청도 도착한 경우
+                    {
+                        QMutexLocker locker(&m_recordingMutex);
+                        m_recordingBusy = false;
+                    }
+                    emit recordingFinished(startPath, false, QString());
+                } else {
+                    QString recordingError;
+                    const bool success = recorder.begin(startPath, format->streams[videoStream]->codecpar,
+                                                        format->streams[videoStream]->time_base, &recordingError);
+                    if (!success) {
+                        {
+                            QMutexLocker locker(&m_recordingMutex);
+                            m_recordingBusy = false;
+                        }
+                        emit recordingFinished(startPath, false, recordingError);
+                    }
+                }
+            }
+            if (stopRecording) recorder.finish();
+
             setDeadline(3000);
             result = av_read_frame(format, packet);
             if (result == AVERROR(EAGAIN)) {
                 QThread::msleep(2);
                 continue;
             }
-            if (result < 0)
-                return ffmpegErr("Read RTSP packet", result);
+            if (result < 0) return ffmpegErr("Read RTSP packet", result);
             if (packet->stream_index != videoStream) {
                 av_packet_unref(packet);
                 continue;
             }
+            // 녹화 패킷 전달 (녹화 중이 아니면 enqueue()=false 반환 후 아무것도 저장 안함
+            recorder.enqueue(packet);
 
             result = avcodec_send_packet(codec, packet);
             // 디코더 출력이 남아 있다면 먼저 꺼낸 후 재입력
@@ -258,26 +327,43 @@ void FfmpegDecoder::run() {
                 if (revResult < 0) {
                     return ffmpegErr("Rev decoded frame", revResult);
                 }
+                // 화면 표시용 처리
                 result = avcodec_send_packet(codec, packet);
             }
             av_packet_unref(packet);
-            if (result < 0)
-                return ffmpegErr("Send packet to decoder", result);
+            if (result < 0) return ffmpegErr("Send packet to decoder", result);
             result = revFramse();
-            if (result < 0)
-                return ffmpegErr("Decode or convert frame", result);
+            if (result < 0) return ffmpegErr("Decode or convert frame", result);
         }
         return {};
     }();
+    // 녹화 요청 접수 중단
+    QString cancelledPath;
+    {
+        QMutexLocker locker(&m_recordingMutex);
+        m_recordingAvailable = false;
+        cancelledPath.swap(m_recordingStartPath);
+        m_recordingStopRequested = false;
+    }
+    // 접수된 녹화 패킷 처리 후 파일 마무리
+    recorder.finish();
+    recorder.wait();
+    {
+        QMutexLocker locker(&m_recordingMutex);
+        m_recordingBusy = false;
+    }
+    if (!cancelledPath.isEmpty()) {
+        emit recordingFinished(cancelledPath, false, QString());
+    }
+
     sws_freeContext(convert);
     av_frame_free(&frame);
     av_packet_free(&packet);
     avcodec_free_context(&codec);
     avformat_close_input(&format);
 
-    // 사용자가 정지한 경우에는 오류 메시지를 출력하지 않습니다.
-    if (!m_stopRequest.load() && !err.isEmpty())
-        emit errorOcc(err);
+    // 사용자가 정지한 경우에는 오류 메시지를 출력하지 않음
+    if (!m_stopRequest.load() && !err.isEmpty()) emit errorOcc(err);
 }
 
 qint64 FfmpegDecoder::nowMs() {
@@ -289,12 +375,10 @@ qint64 FfmpegDecoder::nowMs() {
 int FfmpegDecoder::interruptCall(void* opaque) {
     auto* self = static_cast<FfmpegDecoder*>(opaque);
 
-    if (self->m_stopRequest.load())
-        return 1;
+    if (self->m_stopRequest.load()) return 1;
     const qint64 deadline = self->m_deadlineMS.load();
 
-    if (deadline > 0 && nowMs() >= deadline)
-        return 1;
+    if (deadline > 0 && nowMs() >= deadline) return 1;
 
     return 0;
 }

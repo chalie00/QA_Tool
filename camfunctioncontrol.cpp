@@ -144,10 +144,7 @@ void MainWindow::camFunctionControl() {
     connect(m_BtnSave, &QPushButton::clicked, this, [this]() { saveCameraInfo(Tsm::SaveAction::Save); });
     connect(m_BtnReboot, &QPushButton::clicked, this, [this]() { saveCameraInfo(Tsm::SaveAction::Reboot); });
     connect(m_BtnInit, &QPushButton::clicked, this, [this]() { saveCameraInfo(Tsm::SaveAction::InitializeAndReboot); });
-
-    // Capture, Recording
-    connect(m_BtnSwCap, &QPushButton::clicked, this, &MainWindow::captureSoftware);
-    connect(m_BtnStreamCap, &QPushButton::clicked, this, &MainWindow::captureStream);
+    connect(m_BtnRecording, &QPushButton::clicked, this, &MainWindow::toggleRecording);
 }
 
 void MainWindow::sendImageConfiguration(QWidget* control, int input) {

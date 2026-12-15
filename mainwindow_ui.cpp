@@ -97,31 +97,57 @@ QSlider* createSlider(QWidget* parent, const QString& name, int rangeS, int rang
 
     return slider;
 };
+
+QFrame* createVerticalSeparator(QWidget* parent) {
+    auto* line = new QFrame(parent);
+
+    line->setObjectName("controlSeparator");
+    line->setFrameShape(QFrame::NoFrame);
+
+    // 폭 1픽셀, 높이는 레이아웃에 맞춰 확장
+    line->setFixedWidth(1);
+    line->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
+    line->setStyleSheet(
+        "QFrame#controlSeparator {"
+        "    background-color: #C7CFD9;"
+        "    border: none;"
+        "}");
+
+    return line;
+}
 }  // End Of Namespace
 
 void MainWindow::mainLayout_Init() {
-    // 최소 크기만 제한하고 확대는 허용
-    setMinimumSize(1280, 720);
-    setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+    const QSize initialSize(1280, 720);
+    const QSize minimumVideoSize(320, 180);
+    const QSize unlimitedSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
 
-    // 일반 창 상태의 초기 크기
-    resize(1280, 720);
+    // 창 크기 설정
+    setMinimumSize(initialSize);
+    setMaximumSize(unlimitedSize);
+    resize(initialSize);
 
-    // Set Layout Margin
-    const auto layouts = findChildren<QLayout*>();
-    for (QLayout* layout : layouts) {
+    // 현재 생성된 레이아웃의 기본 여백과 간격
+    for (QLayout* layout : findChildren<QLayout*>()) {
         layout->setContentsMargins(3, 3, 3, 3);
         layout->setSpacing(4);
     }
-    ui->verticalLayout->setAlignment(Qt::AlignTop);
 
+    // 남는 세로 공간은 영상 영역에 배정
+    ui->verticalLayout->setStretch(0, 1);
+    ui->verticalLayout->setStretch(1, 0);
+
+    // 중앙 영역 여백
     if (QLayout* layout = ui->centralwidget->layout()) {
         layout->setContentsMargins(1, 1, 1, 1);
     }
 
-    // 영상 프레임 크기
-    ui->frameVideo->setFixedSize(1280, 720);
-    // 영상 프레임 내부 여백 제거
+    // 영상 영역은 최소 크기 이상에서 자유롭게 조절
+    ui->frameVideo->setMaximumSize(unlimitedSize);
+    ui->frameVideo->setMinimumSize(minimumVideoSize);
+    ui->frameVideo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+
+    // 영상 영역 내부 여백 제거
     if (QLayout* layout = ui->frameVideo->layout()) {
         layout->setContentsMargins(0, 0, 0, 0);
         layout->setSpacing(0);
@@ -340,7 +366,7 @@ QWidget* MainWindow::camFunc_Init(QWidget* parent) {
     m_BtnReboot = geneOtherBtn("Reset", "rebootingBtn");
     m_BtnInit = geneOtherBtn("Init", "initBtn");
     m_BtnSwCap = geneOtherBtn("SW. Cap", "swCapBtn");
-    m_BtnStreamCap = geneOtherBtn("Str. Cap", "streamCapBtn");
+    m_BtnStreamCap = geneOtherBtn("Stream. Cap", "streamCapBtn");
     m_BtnRecording = geneOtherBtn("Recording", "recordBtn");
 
     auto* refreshSaveLayout = new QGridLayout;
@@ -360,7 +386,14 @@ QWidget* MainWindow::camFunc_Init(QWidget* parent) {
     grid->addWidget(m_mirrorBtn, 2, 1);
     grid->addWidget(m_flipBtn, 3, 1);
     grid->addWidget(m_disBtn, 4, 1);
-    grid->addLayout(refreshSaveLayout, 1, 6, 4, 1, Qt::AlignTop);
+    grid->addLayout(refreshSaveLayout, 1, 7, 4, 1, Qt::AlignTop);
+    // 구분선 주변 여유 공간
+    grid->setColumnMinimumWidth(2, 8);
+    grid->setColumnMinimumWidth(6, 8);
+    // 세 번째 구분선: 보정·컬러 설정과 슬라이더 사이
+    grid->addWidget(createVerticalSeparator(funcBase), 0, 2, 6, 1, Qt::AlignHCenter);
+    // 네 번째 구분선: 슬라이더 값과 기능 버튼 사이
+    grid->addWidget(createVerticalSeparator(funcBase), 0, 6, 6, 1, Qt::AlignHCenter);
 
     return funcBase;
 }
@@ -383,6 +416,8 @@ void MainWindow::camCtrlLayout_Init() {
     auto* lensDetailArea = lensDetailCtrl_Init(detailFuncArea);
     auto* camFuncArea = camFunc_Init(detailFuncArea);
     horiLayout->addWidget(lensDetailArea, 0, Qt::AlignTop);
+    // 두 번째 구분선
+    horiLayout->addWidget(createVerticalSeparator(detailFuncArea));
     horiLayout->addWidget(camFuncArea, 0, Qt::AlignTop);
 
     vertiLayout->addLayout(horiLayout);
@@ -393,15 +428,16 @@ void MainWindow::camCtrlLayout_Init() {
     mainLayout->setSpacing(8);
 
     mainLayout->addWidget(ptzArea, 0);
+    // 첫 번째 구분선
+    mainLayout->addWidget(createVerticalSeparator(group));
     mainLayout->addWidget(detailFuncArea, 2);
+
+    detailFuncArea->setMinimumSize(vertiLayout->minimumSize());
+    mainLayout->activate();
+    group->setMinimumSize(group->minimumSizeHint());
 }
 
 void MainWindow::allUI_Init() {
-    // int monitor_w = QApplication::primaryScreen()->availableGeometry().width();
-    // int monitor_h = QApplication::primaryScreen()->availableGeometry().height();
-    // int oper_m_w = 1920 < monitor_w ? 1920 : monitor_w;
-    // int oper_m_h = 1080 < monitor_h ? 1080 : monitor_h;
-    // setFixedSize(oper_m_w, oper_m_h);
     // TODO Implement comboBox for Tcp/Serial
     mainLayout_Init();
     camConnect_Init();

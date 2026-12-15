@@ -14,17 +14,30 @@
 class FfmpegDecoder : public QThread {
     Q_OBJECT
 public:
-    explicit FfmpegDecoder(const QUrl& url, QObject *parent = nullptr);
+    explicit FfmpegDecoder(const QUrl& url, QObject* parent = nullptr);
     ~FfmpegDecoder() override;
 
     void requestStop();
     QImage getLastImg();
 
-    signals:
+    bool requestRecordingStart(const QString& path);
+    void requestRecordingStop();
+
+signals:
     void errorOcc(const QString& message);
+
+    void recordingStarted(const QString& path);
+    void recordingFinished(const QString& path, bool saved, const QString& error);
 
 protected:
     void run() override;
+
+    QMutex m_recordingMutex;
+
+    QString m_recordingStartPath;
+    bool m_recordingStopRequested = false;
+    bool m_recordingAvailable = false;
+    bool m_recordingBusy = false;
 
 private:
     static qint64 nowMs();
